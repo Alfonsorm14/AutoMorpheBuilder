@@ -720,7 +720,7 @@
   },
   "SysAdminDoc/HushFacebook": {
     "com.facebook.katana": {
-      "AMOLED black theme": false,
+      "AMOLED black theme": true,
       "Accent color": true,
       "Allow screenshots": true,
       "Ask before a like": true,
@@ -802,7 +802,7 @@
       "Local profile counts": true,
       "Longer music on photo stories": true,
       "Marketplace only": true,
-      "Material You theme": false,
+      "Material You theme": true,
       "Newest reels first": true,
       "Open Messenger from the top bar": true,
       "Open comments at full height": true,
