@@ -446,14 +446,12 @@ jobs:
         run: node .github/scripts/local-download-input.js
 
       - name: Cache fallback browsers
-        if: steps.local-apk.outputs.present != 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-chromium-${{ hashFiles('package.json', 'package-lock.json') }}
 
       - name: Install fallback browsers
-        if: steps.local-apk.outputs.present != 'true'
         env:
           PLAYWRIGHT_CHROMIUM_DOWNLOAD_HOST: https://storage.googleapis.com/chrome-for-testing-public
         run: bash .github/scripts/pipeline/install_playwright.sh
