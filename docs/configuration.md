@@ -268,6 +268,8 @@ The lowest Android the patches support. A store can serve a build for an older A
 
 Human-readable name rendered in the README's **Releases & Obtainium** table and embedded in the Obtainium deep-link's `name` field. The `name` field is a build slug baked into release tags; set `display_name` explicitly for labels such as YouTube Music, NZB360 and Flightradar24.
 
+The table's Obtainium links point at the repository named by `REPO` / `REPO_AUTHOR` in `.github/scripts/generate-readme-tables.js`. A fork must set them to its own `owner/repo`; otherwise the links follow the upstream author's releases, which are signed with a different key.
+
 When `display_name` is omitted, the generator falls back to a capitalised `name` (so `nzb360` renders as `Nzb360` if no `display_name` is set). The field stays optional so adding a new app entry never blocks on picking a pretty name.
 
 ## `cli`

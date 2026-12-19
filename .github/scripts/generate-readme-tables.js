@@ -34,9 +34,12 @@
  * CLI wrapper that reads config.json + README.md and writes back.
  */
 
-const REPO = 'nxn94/AutoMorpheBuilder';
+// The fork whose Releases the Obtainium links track. A fork must point these at
+// itself, or the README links install the upstream author's builds instead of
+// its own (signed with a different key).
+const REPO = 'Alfonsorm14/AutoMorpheBuilder';
 const REPO_RELEASES_URL = `https://github.com/${REPO}/releases`;
-const REPO_AUTHOR = 'nxn94';
+const REPO_AUTHOR = 'Alfonsorm14';
 const OBTAINIUM_BADGE_IMG =
   'https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png';
 
