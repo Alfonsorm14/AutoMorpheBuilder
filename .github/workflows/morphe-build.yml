@@ -631,7 +631,7 @@ jobs:
           ANDROID_BUILD_TOOLS_VERSION: ${{ steps.aapt.outputs.ANDROID_BUILD_TOOLS_VERSION }}
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_ALIAS: Key
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: bash .github/scripts/pipeline/sign_apks.sh
 

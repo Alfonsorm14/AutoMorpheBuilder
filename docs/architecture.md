@@ -173,12 +173,12 @@ docs/                      This documentation
 
 Signing is enforced end-to-end. `build` patches with `morphe-desktop patch --unsigned` and holds no signing secrets. `create-release`, which runs no patch code, decodes the keystore and signs with `apksigner` (`sign_apks.sh`), then verifies each APK.
 
-1. **Alias + entry password.** When `KEY_ALIAS` is unset, `sign_apks.sh` uses the first alias from `keytool -list`. When `KEY_PASSWORD` is unset, it uses `KEYSTORE_PASSWORD`.
+1. **Alias + entry password.** The workflow supplies the explicit alias `Key`. When `KEY_PASSWORD` is unset, it uses `KEYSTORE_PASSWORD`.
 2. **Hard-fail.** A missing secret, wrong password or failed `apksigner verify` stops `create-release` before anything is published.
 
 **Trust boundary.** The signing secrets are referenced only by `create-release`. A code-execution bug during APK download or patching cannot reach the keystore, although it can still tamper with the APK it is producing. Pin the patch repo (`pin_patch_tag`) and APK version (`pin_version`) to limit that.
 
-Required secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`. Optional: `KEY_ALIAS` (auto-detected as the keystore's first alias via `keytool -list` when unset), `KEY_PASSWORD` (defaults to `KEYSTORE_PASSWORD` when unset). Use PKCS12 or JKS. Existing BKS keystores must be converted locally with a suitable provider, preserving the private key and certificate; do not generate a replacement key, which would break upgrade compatibility.
+Required secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`. Optional: `KEY_PASSWORD` (defaults to `KEYSTORE_PASSWORD` when unset). Use PKCS12 or JKS. Existing BKS keystores must be converted locally with a suitable provider, preserving the private key and certificate; do not generate a replacement key, which would break upgrade compatibility.
 
 **Original APK signer.** Before any merge or patch, `download-supported-apk.js` checks that the original APK (or, in a bundle, every APK the merge will use: the base and every split) is signed by a certificate listed for the app in `.github/scripts/apk-signers.json`, using the SHA-256 of every signer certificate apksig verified, across all signature schemes, plus the keys in a verified rotation lineage, so an app that rotated its key still matches its original key (`src/download/SignerDigests.java`, run with Java against build-tools' `apksigner.jar`; `src/download/signer.js`). apksigner's text output is never parsed, because it includes the certificate subject, which the APK's signer chooses. A wrong signer or an unverifiable original fails the app. Unlisted apps aren't checked: a notice and the job summary give their APK's signer as a ready `apk-signers.json` entry, to add by hand once it matches APKMirror's. The one exception is this builder's own cached merge (`<appId>.apk`, unsigned by nature): its bundle is checked and merged again instead.
 

@@ -6,6 +6,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const script = path.resolve(__dirname, '../pipeline/sign_apks.sh');
+const { sha256 } = require('../publication-certificate.json');
 
 describe('sign_apks.sh', () => {
   let dir; let apks; let tools;
@@ -17,8 +18,12 @@ describe('sign_apks.sh', () => {
       ANDROID_BUILD_TOOLS_VERSION: '35', KEYSTORE_BASE64: 'a2V5', KEYSTORE_PASSWORD: 'pw', KEY_ALIAS: 'alias', ...extra,
     },
   });
-  const signer = (verifyExit = 0) => stub('apksigner', `
-if [ "$1" = verify ]; then exit ${verifyExit}; fi
+  const signer = (verifyExit = 0, certificate = sha256) => stub('apksigner', `
+if [ "$1" = verify ]; then
+  [ "$2" = --print-certs ] || exit 99
+  printf 'Signer #1 certificate SHA-256 digest: %s\\n' '${certificate}'
+  exit ${verifyExit}
+fi
 while [ "$#" -gt 1 ]; do [ "$1" = --out ] && out="$2"; shift; done
 printf signed > "$out"`);
 
@@ -50,5 +55,19 @@ printf signed > "$out"`);
     const result = run({ KEYSTORE_BASE64: '' });
     expect(result.status).toBe(1);
     expect(result.stderr + result.stdout).toContain('KEYSTORE_BASE64');
+  });
+
+  test('keeps the unsigned file when the signature is valid but belongs to another certificate', () => {
+    signer(0, '0'.repeat(64));
+    const result = run();
+    expect(result.status).toBe(1);
+    expect(result.stderr + result.stdout).toContain('Unexpected publication certificate');
+    expect(fs.readFileSync(path.join(apks, 'a-v1-v2.apk'), 'utf8')).toBe('unsigned');
+  });
+
+  test('requires an explicit alias', () => {
+    const result = run({ KEY_ALIAS: '' });
+    expect(result.status).toBe(1);
+    expect(result.stderr + result.stdout).toContain('Required env var KEY_ALIAS');
   });
 });

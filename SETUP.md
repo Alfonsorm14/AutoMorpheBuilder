@@ -48,12 +48,13 @@ Repo → Settings → Secrets and variables → Actions.
 |--------|----------|-------------|
 | `KEYSTORE_BASE64` | yes | Output from step 2 |
 | `KEYSTORE_PASSWORD` | yes | Keystore password (also used as the key entry password when `KEY_PASSWORD` is unset) |
-| `KEY_ALIAS` | no | Defaults to the first alias in the keystore, detected via `keytool -list`. Set this explicitly if your keystore has multiple aliases. |
 | `KEY_PASSWORD` | no | Only if the key entry password differs from `KEYSTORE_PASSWORD`. Set for keystores where the store and key passwords were generated separately. |
 | `APKMIRROR_API_USER` | no | Enables the optional APKMirror-API provider; browser fallback remains available. Set as a repository secret: the `build` job does not use the `signing` environment |
 | `APKMIRROR_API_PASS` | no | APKMirror-API password |
 | `TELEGRAM_BOT_TOKEN` | no | Bot token for [optional Telegram notifications](docs/release-process.md#optional-telegram-notifications) |
 | `TELEGRAM_CHAT_ID` | no | Numeric destination chat ID; notifications require both Telegram secrets |
+
+The signing workflow uses alias `Key` and verifies the result against `.github/scripts/publication-certificate.json`. A fork publishing under its own established key must configure its alias and public certificate together.
 
 ---
 
@@ -191,7 +192,7 @@ The list below mirrors the short set in `README.md` → "Common failures". For t
 ## Checklist
 
 - [ ] Keystore created and base64-encoded
-- [ ] Secrets added (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, optionally `KEY_ALIAS` / `KEY_PASSWORD` / APKMirror-API)
+- [ ] Secrets added (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, optionally `KEY_PASSWORD` / APKMirror-API)
 - [ ] `config.json` edited (apps / arch / patch repos)
 - [ ] `update-patches.yml` run once
 - [ ] `patches.json` toggles reviewed

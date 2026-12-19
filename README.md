@@ -23,7 +23,7 @@ Forking for personal use is encouraged. To add or remove an app, edit `config.js
 > [!IMPORTANT]
 > **Legal and security notice.** This project downloads and modifies third-party Android applications using Google Play, APKMirror, APKPure and upstream patch repositories. You are responsible for ensuring that downloading, modifying and distributing the resulting APKs complies with each app's license, terms of service, and the laws of your jurisdiction. Builds fetch stock APKs from upstream sources and publish patched APKs as GitHub Release assets in the repository running the workflow. Forking and automated signing do not grant redistribution rights.
 >
-> The build signs patched APKs with **your** keystore (`KEYSTORE_BASE64` / `KEYSTORE_PASSWORD` / `KEY_ALIAS` / `KEY_PASSWORD`). Treat those secrets as production credentials: do not paste them into issues or PRs, do not reuse a personal keystore across experiments, and review the upstream patch repo before trusting it with your signing material. See [`SECURITY.md`](SECURITY.md) for the disclosure policy and how to report a vulnerability privately.
+> The build signs patched APKs with **your** keystore (`KEYSTORE_BASE64` / `KEYSTORE_PASSWORD` / `KEY_PASSWORD`). Treat those secrets as production credentials: do not paste them into issues or PRs, do not reuse a personal keystore across experiments, and review the upstream patch repo before trusting it with your signing material. See [`SECURITY.md`](SECURITY.md) for the disclosure policy and how to report a vulnerability privately.
 
 ---
 
@@ -69,7 +69,6 @@ Signed builds are enforced — missing `KEYSTORE_BASE64` or `KEYSTORE_PASSWORD` 
 |--------|----------|-------------|
 | `KEYSTORE_BASE64` | yes | Base64 of your keystore |
 | `KEYSTORE_PASSWORD` | yes | Keystore password |
-| `KEY_ALIAS` | no | Defaults to first alias in keystore |
 | `KEY_PASSWORD` | no | Only if key password ≠ keystore password |
 | `APKMIRROR_API_USER` | no | Enables the APKMirror-API provider; browser fallback remains available if needed |
 | `APKMIRROR_API_PASS` | no | APKMirror-API password |
@@ -100,7 +99,7 @@ Split packages (XAPK/APKM/APKS) are detected by **content**, even when saved as 
 ## Signing
 
 1. The `build` job patches with `morphe-desktop patch --unsigned` and holds no signing secrets
-2. `create-release`, which runs no patch code, signs each APK with `apksigner` and verifies it
+2. `create-release` signs each APK using alias `Key` and verifies the signature against the pinned publication certificate
 3. Any signing error fails the job before anything is published
 
 ---

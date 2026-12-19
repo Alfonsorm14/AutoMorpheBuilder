@@ -134,4 +134,7 @@ Shell scripts use `shellcheck -x -P SCRIPTDIR .github/scripts/pipeline/*.sh .git
 
 ## Local environment
 
+The signing job requires an explicit `KEY_ALIAS` and checks each signed APK
+against the public certificate in `.github/scripts/publication-certificate.json`.
+
 Node.js 24 (`package.json` requires `>=24`) and Java 21 match the workflow runtimes; action references are full-SHA-pinned with version comments. CI installs `zip` for APK fixtures so those tests do not silently skip. Tests use Jest; ESLint covers `.github/scripts/`, `src/` and `scripts/`. ShellCheck and actionlint run separately from `npm run check`.
