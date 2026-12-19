@@ -46,6 +46,26 @@ function patchFailureAnnotation(log) {
 }
 
 /**
+ * Pure. The GitHub annotation when the patcher applied no patches, else null.
+ * morphe-desktop logs `Applying N patches...`; with N = 0 (every patch skipped,
+ * e.g. as incompatible with the downloaded build) it still writes the APK,
+ * unpatched, and exits 0, which would publish a stock app. A log without that
+ * line gives null: only what the log shows is judged.
+ */
+function noPatchesAnnotation(log) {
+  const text = String(log || '');
+  const counts = [...text.matchAll(/Applying (\d+) patches\.\.\./g)].map((m) => Number(m[1]));
+  if (!counts.length || counts[counts.length - 1] > 0) return null;
+  const incompatible = [...text.matchAll(/Skipping "[^"\n]*": incompatible with ([^\n]+)/g)];
+  const target = incompatible.length ? incompatible[0][1].trim() : '';
+  const why = incompatible.length
+    ? `${incompatible.length} patches were skipped as incompatible with ${target} (the patches may name other build numbers). Patch a build they support.`
+    : 'Check the enabled and disabled patches for this app.';
+  return `::error title=No patches applied::The patcher applied 0 patches, so the APK is unpatched and was not published. ${why}`
+    .replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+}
+
+/**
  * Pure. What the unified-downloader printed on stdout, as { ok, result } or
  * { ok: false, error }.
  */
@@ -88,8 +108,17 @@ function wrongBuildAnnotation(error) {
 }
 
 if (require.main === module) {
-  const annotation = patchFailureAnnotation(require('node:fs').readFileSync(process.argv[2], 'utf8'));
-  if (annotation) console.log(annotation);
+  // `--no-patches <log>`: print the annotation and exit 1 if no patch was applied.
+  if (process.argv[2] === '--no-patches') {
+    const annotation = noPatchesAnnotation(require('node:fs').readFileSync(process.argv[3], 'utf8'));
+    if (annotation) {
+      console.log(annotation);
+      process.exitCode = 1;
+    }
+  } else {
+    const annotation = patchFailureAnnotation(require('node:fs').readFileSync(process.argv[2], 'utf8'));
+    if (annotation) console.log(annotation);
+  }
 }
 
-module.exports = { downloadReasons, patchFailureAnnotation, parseDownloaderOutput, wrongBuildAnnotation, wrongBuildFromStderr };
+module.exports = { downloadReasons, patchFailureAnnotation, noPatchesAnnotation, parseDownloaderOutput, wrongBuildAnnotation, wrongBuildFromStderr };

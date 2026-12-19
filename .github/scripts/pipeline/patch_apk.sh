@@ -165,6 +165,12 @@ if grep -F 'Could not set option' "$PATCH_LOG" >&2; then
   log_error "A patch setting in config.json patch_options was not applied (see the line above)"
   exit 1
 fi
+# With every patch skipped (e.g. incompatible with the downloaded build) the
+# patcher still writes the APK, unpatched, and exits 0; never publish that.
+if ! node "$(dirname "$0")/../failure-reasons.js" --no-patches "$PATCH_LOG"; then
+  log_error "No patches were applied to $APP_ID $APK_VERSION; not publishing an unpatched APK"
+  exit 1
+fi
 
 # --- locate patched output -----------------------------------------------
 

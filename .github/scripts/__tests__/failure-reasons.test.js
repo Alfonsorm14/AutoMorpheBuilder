@@ -1,6 +1,6 @@
 'use strict';
 
-const { downloadReasons, patchFailureAnnotation, parseDownloaderOutput, wrongBuildAnnotation, wrongBuildFromStderr } = require('../failure-reasons');
+const { downloadReasons, patchFailureAnnotation, noPatchesAnnotation, parseDownloaderOutput, wrongBuildAnnotation, wrongBuildFromStderr } = require('../failure-reasons');
 
 describe('downloadReasons', () => {
   test('names each source tried and skips unconfigured ones', () => {
@@ -35,6 +35,59 @@ describe('patchFailureAnnotation', () => {
   });
 
   test('gives nothing when the log has no reason', () => expect(patchFailureAnnotation('exit 1')).toBeNull());
+});
+
+describe('noPatchesAnnotation', () => {
+  // Real lines from morphe-desktop v2.7.0 patching a Facebook build that
+  // HushFacebook's patches did not list.
+  const skippedAll = [
+    'INFO: Filtering patches for com.facebook.katana v589.0.0.103.55...',
+    'INFO: Skipping "AMOLED black theme": incompatible with com.facebook.katana 589.0.0.103.55',
+    'INFO: Skipping "Hushfacebook settings": incompatible with com.facebook.katana 589.0.0.103.55',
+    'INFO: Applying 0 patches...',
+    'INFO: Saved to /tmp/morphe_facebook_patched.apk',
+  ].join('\n');
+
+  test('flags a run that applied 0 patches and names why', () => {
+    const a = noPatchesAnnotation(skippedAll);
+    expect(a).toMatch(/^::error title=No patches applied::The patcher applied 0 patches/);
+    expect(a).toContain('2 patches were skipped as incompatible with com.facebook.katana 589.0.0.103.55');
+    expect(a).not.toMatch(/\n/);
+  });
+
+  test('without incompatible lines it still flags 0 patches', () => {
+    expect(noPatchesAnnotation('INFO: Applying 0 patches...')).toMatch(/Check the enabled and disabled patches/);
+  });
+
+  test('passes a run that applied patches', () => {
+    expect(noPatchesAnnotation('INFO: Skipping "X": incompatible with a 1\nINFO: Applying 130 patches...')).toBeNull();
+  });
+
+  test('passes a log without the count line', () => {
+    expect(noPatchesAnnotation('exit 0')).toBeNull();
+    expect(noPatchesAnnotation(undefined)).toBeNull();
+  });
+
+  test('the CLI exits 1 and prints the annotation only when no patch was applied', () => {
+    const fs = require('node:fs');
+    const os = require('node:os');
+    const path = require('node:path');
+    const { spawnSync } = require('node:child_process');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nopatch-'));
+    const script = path.join(__dirname, '..', 'failure-reasons.js');
+    try {
+      fs.writeFileSync(path.join(dir, 'zero.log'), skippedAll);
+      fs.writeFileSync(path.join(dir, 'ok.log'), 'INFO: Applying 3 patches...');
+      const zero = spawnSync(process.execPath, [script, '--no-patches', path.join(dir, 'zero.log')], { encoding: 'utf8' });
+      expect(zero.status).toBe(1);
+      expect(zero.stdout).toMatch(/^::error title=No patches applied::/);
+      const ok = spawnSync(process.execPath, [script, '--no-patches', path.join(dir, 'ok.log')], { encoding: 'utf8' });
+      expect(ok.status).toBe(0);
+      expect(ok.stdout).toBe('');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
 
 describe('Wrong build annotation', () => {

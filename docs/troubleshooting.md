@@ -331,6 +331,14 @@ One app's upload failed; the others were published. Use **Re-run failed jobs**: 
 
 **Fix:** for the first, remove the settings, or turn the same-named patch on in `patches.json` if you want it. For the second, check the key and value against the patch's options (`morphe-desktop list-patches --with-options`) and correct them in `patch_options`.
 
+## `No patches applied`
+
+The patch step fails with `::error title=No patches applied::The patcher applied 0 patches ...`.
+
+**Cause:** morphe-desktop skipped every patch, usually with `Skipping "<patch>": incompatible with <package> <version>`. A patch list can name exact build numbers (`versionCodes`) for a version; a build of the same version with another build number (for example an APKPure variant instead of the APKMirror one the patches name) is then incompatible with every patch. The patcher still writes the APK, unpatched, and exits 0, so the builder checks its `Applying N patches...` line and stops instead of publishing a stock app.
+
+**Fix:** patch a build the patches list (`morphe-desktop list-versions` shows the build numbers), or wait for a patch release that supports the build the sources serve. Check `patches.json` too: an app with every patch disabled hits the same stop.
+
 ## A patch fails to match a fingerprint on an app version it supports
 
 `Failed to match the fingerprint` in the patch step, for a version the patches list as supported.
