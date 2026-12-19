@@ -268,9 +268,13 @@ async function deriveMetadata({ repo, tag, cli, release, request, requestAsset =
     // a disposable directory; never load user state from a normal CLI home.
     const runJar = path.join(scratch, 'morphe-desktop.jar');
     fs.copyFileSync(jar, runJar);
+    const env = { ...process.env };
+    delete env.GH_TOKEN;
+    delete env.GITHUB_TOKEN;
+    delete env.GITLAB_TOKEN;
     async function listing(extra = []) {
       const { stdout, stderr } = await execImpl('java', ['-jar', runJar, 'list-patches', `--patches=${mpp}`, '-p', '-v', '--with-descriptions=false', ...extra],
-        { cwd: scratch, encoding: 'utf8', timeout: 60000, maxBuffer: 16 * 1024 * 1024 });
+        { cwd: scratch, env, encoding: 'utf8', timeout: 60000, maxBuffer: 16 * 1024 * 1024 });
       if (/Exception|Error|FAIL/.test(stderr || '')) throw new Error(`CLI incompatible with ${repo}@${tag}`);
       return parseListPatches(stdout);
     }

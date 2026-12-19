@@ -5,7 +5,39 @@
 #   source .github/scripts/pipeline/resolve-tag.sh
 #   tag="$(resolve_release_tag "owner/repo" "branch")"
 #
-# Requires GH_TOKEN in environment.
+# Build callers use gh. PUBLIC_RELEASE_LOOKUP=1 uses the public API anonymously.
+
+public_release_tag() {
+  local repo="$1" branch="$2" base response status stable='' releases selected=''
+  base="https://api.github.com/repos/$repo/releases"
+  response="$(curl -sS --retry 2 --max-time 30 --write-out '\n%{http_code}' -- "$base/latest")" || return 1
+  status="${response##*$'\n'}"
+  case "$status" in
+    200) stable="$(jq -er '.tag_name | strings | select(length > 0)' <<< "${response%$'\n'*}")" || return 1 ;;
+    404) ;;
+    *) log_error "GitHub release lookup for $repo returned HTTP $status"; return 1 ;;
+  esac
+
+  if [ "$branch" != main ] || [ -z "$stable" ]; then
+    releases="$(curl -fsS --retry 2 --max-time 30 -- "$base?per_page=100")" || return 1
+    if [ "$branch" != main ]; then
+      selected="$(jq -r '[.[] | select(.draft != true and (
+        ((.target_commitish // "") | ascii_downcase) == "dev" or .prerelease == true
+        or ((.tag_name // "") | ascii_downcase | test("(^|[-_.])(dev|beta|alpha|rc)"))
+      ))][0].tag_name // empty' <<< "$releases")" || return 1
+    fi
+    if [ -z "$stable" ]; then
+      stable="$(jq -r 'map(select(.draft != true)) | (map(select(.prerelease != true))[0] // .[0]).tag_name // empty' <<< "$releases")" || return 1
+    fi
+  fi
+
+  local tag="${selected:-$stable}"
+  if [ -z "$tag" ]; then
+    log_error "Could not resolve a public release for $repo (branch=$branch)."
+    return 1
+  fi
+  printf '%s\n' "$tag" | tr -d '\r'
+}
 
 resolve_release_tag() {
   local repo="$1"
@@ -26,6 +58,11 @@ resolve_release_tag() {
     fi
     echo "$selected_tag"
     return 0
+  fi
+
+  if [ "${PUBLIC_RELEASE_LOOKUP:-0}" = 1 ]; then
+    public_release_tag "$repo" "$branch"
+    return
   fi
 
   # Prefer the latest non-prerelease release (gh release view's default).

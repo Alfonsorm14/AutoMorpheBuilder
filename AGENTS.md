@@ -73,6 +73,11 @@ The repo mixes hand-curated and workflow-generated content. Treat the categories
 
 ## Required Validation
 
+The `update-patches.yml` workflow resolves upstream metadata in its read-only
+`resolve-patches` job. The write job validates the resulting JSON for the same
+commit and pushes only the permitted files. If the branch advances, run the
+workflow again against its new tip.
+
 Run these before every commit. `npm run check` runs the full chain (lint + test + validate:config + validate:agent-docs + check:readme).
 
 ```bash
@@ -109,7 +114,7 @@ Shell scripts use `shellcheck -x -P SCRIPTDIR .github/scripts/pipeline/*.sh .git
 - The downloader saves XAPK/APKM/APKS bundles with a `.apk` extension. `detectApkShape` in `apk-selection.js` inspects zip contents to recognise bundles — required because APKMirror often serves bundles without preserving the extension.
 - The `aapt` version check is skipped for split packages (the outer zip-of-zips is not a valid APK); the post-merge step verifies the inner `base.apk`.
 - The APKEditor merge keeps the bundle's `META-INF` — `apkeditorMergeArgs` (`src/download/merge-args.js`) is the single place the argv is built, and it must not grow a `-clean-meta`. That flag deletes the directory before the APK is re-emitted, and patches that read the original APK's metadata then fail on every bundle-sourced app: `SigningDataPatch` (AliExpress) aborts with "Expected one AliExpress signing certificate entry", `BypassSignatureCheckPatch` (`iiec`) with "META-INF not found in the input APK". Keeping it ships nothing stale, because `apksigner` replaces the v1 signature files when `create-release` signs the patched APK. See `docs/troubleshooting.md` → "A patch fails on the input APK's `META-INF`".
-- `update-patches.yml` pushes through `.github/scripts/pipeline/push_with_rebase.sh`: its concurrency group serialises it with release jobs but not with ordinary pushes to main, so a rejected push is rebased and retried up to five times. A rebase conflict stops with an error and leaves the branch untouched.
+- `update-patches.yml` shares a concurrency group with release jobs. The write job pushes the validated commit only if its source checkout is still current.
 - `patch_repos[*].extra_patches` (`{ "owner/repo": ["Patch name"] }`) adds named patches from other GitHub sources. `.github/scripts/extra-patches.js` holds the pure logic (`extraPatchArgs`, `resolveExtraTags`); `check-existing-releases.js` pins one release per extra source per run (`matrix.extraTags` → `EXTRA_PATCH_TAGS`) and `pipeline/extra_patch_args.sh` downloads it for `patch_apk.sh`. The bundle is SHA-256-verified against the release asset digest and a missing digest or failed fetch fails the build. The setting changes the app's fingerprint (it is part of the app entry); the pinned tag is deliberately not, so a new release of an extra source alone rebuilds nothing. Version resolution and the compat probe ignore extra patches. GitLab sources are rejected in `validate-config.js`. See `docs/configuration.md`.
 - `patch_repos[*].patch_options` (`{ "Patch name": { "key": value } }`) sets patch values. `enableArgs` in `.github/scripts/patch-metadata.js` puts each as one `-Okey=value` argument right after its patch's `-e` (strings wrapped in double quotes, because morphe-desktop converts `true`/`1`/`null`); `validate-config.js` checks the values. Settings never change which patches run, and fail the build rather than let `-e` switch on a same-named patch that is off by default. Part of the app entry, so part of the fingerprint. See `docs/configuration.md`.
 - `pre_download_apks.sh` runs apps in parallel via `&` + `wait`. Each app's `.mpp` is passed directly to `morphe-desktop list-versions` (no shared-file race).
