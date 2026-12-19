@@ -17,15 +17,19 @@ function assertIdentity(identity, packageName, version) {
   return identity;
 }
 
-function inspectIdentity(file, packageName, version, execImpl = require('node:child_process').execFileSync) {
-  let badging = '';
+function readIdentity(file, execImpl = require('node:child_process').execFileSync) {
   for (const tool of ['aapt', 'aapt2']) {
     try {
-      badging = execImpl(tool, ['dump', 'badging', file], { encoding: 'utf8', timeout: 30000, stdio: ['ignore', 'pipe', 'pipe'] });
-      if (parseIdentity(badging).packageName) break;
+      const badging = execImpl(tool, ['dump', 'badging', file], { encoding: 'utf8', timeout: 30000, stdio: ['ignore', 'pipe', 'pipe'] });
+      const identity = parseIdentity(badging);
+      if (identity.packageName) return identity;
     } catch { /* Try the other installed badging tool. */ }
   }
-  return assertIdentity(parseIdentity(badging), packageName, version);
+  return { packageName: '', version: '' };
 }
 
-module.exports = { parseIdentity, assertIdentity, inspectIdentity };
+function inspectIdentity(file, packageName, version, execImpl) {
+  return assertIdentity(readIdentity(file, execImpl), packageName, version);
+}
+
+module.exports = { parseIdentity, assertIdentity, inspectIdentity, readIdentity };

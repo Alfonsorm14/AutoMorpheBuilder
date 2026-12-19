@@ -30,7 +30,7 @@
       "type": "object",
       "minProperties": 1,
       "propertyNames": {
-        "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$",
+        "$ref": "#/$defs/packageId",
         "description": "Android package id, e.g. com.google.android.youtube."
       },
       "additionalProperties": { "$ref": "#/$defs/app" }
@@ -65,11 +65,19 @@
     }
   },
   "$defs": {
+    "packageId": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$"
+    },
     "app": {
       "type": "object",
       "additionalProperties": false,
       "required": ["name", "repo", "branch"],
       "properties": {
+        "output_package": {
+          "$ref": "#/$defs/packageId",
+          "description": "Optional. Android package ID of the patched APK. Defaults to the original package ID (the patch_repos key)."
+        },
         "name": {
           "type": "string",
           "pattern": "^[a-z0-9][a-z0-9-]*$",

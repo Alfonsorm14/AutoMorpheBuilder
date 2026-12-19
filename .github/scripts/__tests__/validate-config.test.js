@@ -82,6 +82,15 @@ describe('validateConfig — happy path', () => {
     expect(validateConfig(validConfig()).filter((i) => i.level === 'error')).toEqual([]);
   });
 
+  test('accepts a valid optional output_package without warnings', () => {
+    expect(validateConfig(validConfig({ output_package: 'org.example.patched' }))
+      .filter(({ message }) => message.includes('output_package'))).toEqual([]);
+  });
+
+  test.each(['', 'single', 'org.example.bad-name', 123, null])('rejects invalid output_package %p', (output_package) => {
+    expect(hasError(validateConfig(validConfig({ output_package })), 'output_package')).toBe(true);
+  });
+
   test('auto_update_urls:false is allowed', () => {
     expect(
       validateConfig({ ...validConfig(), auto_update_urls: false })

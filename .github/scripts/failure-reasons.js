@@ -65,6 +65,16 @@ function noPatchesAnnotation(log) {
     .replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
 }
 
+/** Pure. Report a mismatched or unreadable patched APK package ID. */
+function outputPackageAnnotation(actual, expected) {
+  if (!actual) {
+    return `::error title=Unreadable package name::Could not read the patched APK package name (expected ${expected}).`;
+  }
+  if (actual === expected) return null;
+  const message = `Unexpected package name: ${actual} (expected ${expected})`;
+  return `::error title=Unexpected package name::${message.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')}`;
+}
+
 /**
  * Pure. What the unified-downloader printed on stdout, as { ok, result } or
  * { ok: false, error }.
@@ -115,10 +125,15 @@ if (require.main === module) {
       console.log(annotation);
       process.exitCode = 1;
     }
+  } else if (process.argv[2] === '--output-package') {
+    const { packageName } = require('./apk-identity').readIdentity(process.argv[3]);
+    const annotation = outputPackageAnnotation(packageName, process.argv[4]);
+    console.log(annotation ?? packageName);
+    if (annotation) process.exitCode = 1;
   } else {
     const annotation = patchFailureAnnotation(require('node:fs').readFileSync(process.argv[2], 'utf8'));
     if (annotation) console.log(annotation);
   }
 }
 
-module.exports = { downloadReasons, patchFailureAnnotation, noPatchesAnnotation, parseDownloaderOutput, wrongBuildAnnotation, wrongBuildFromStderr };
+module.exports = { downloadReasons, patchFailureAnnotation, noPatchesAnnotation, outputPackageAnnotation, parseDownloaderOutput, wrongBuildAnnotation, wrongBuildFromStderr };

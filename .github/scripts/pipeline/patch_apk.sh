@@ -11,8 +11,8 @@
 #   1. Resolve the morphe-desktop jar + .mpp file.
 #   2. Compute enabled/disabled patch counts from patches.json.
 #   3. Run `java -jar morphe-desktop.jar patch --unsigned ...`.
-#   4. Find the patched APK at the deterministic temp path. Fall back to
-#      scanning APKS_DIR / cwd for any newer APK that isn't the input.
+#   4. Find the patched APK at the deterministic temp path and verify its
+#      package ID against config.json (output_package or the original ID).
 #   5. Rename the patched APK to <app>-v<base-version>-<patches>.apk in
 #      OUT_DIR and emit `output=<name>` to $GITHUB_OUTPUT.
 #
@@ -180,15 +180,16 @@ if [ ! -s "$OUT_APK" ]; then
   exit 1
 fi
 
+EXPECTED_PACKAGE="$(app_config "$APP_ID" '.output_package // empty')"
+if ! ACTUAL_PACKAGE="$(node "$(dirname "$0")/../failure-reasons.js" --output-package "$OUT_APK" "${EXPECTED_PACKAGE:-$APP_ID}")"; then
+  printf '%s\n' "$ACTUAL_PACKAGE"
+  exit 1
+fi
+
 OUTPUT_NAME="${APP_NAME}-v${APK_VERSION}-${PATCH_TAG}.apk"
 mv "$OUT_APK" "$OUT_DIR/$OUTPUT_NAME"
+# Record the verified package for the release notes.
+printf '%s\n' "$ACTUAL_PACKAGE" > "$OUT_DIR/${OUTPUT_NAME%.apk}.package"
+log "Patched APK installs as $ACTUAL_PACKAGE"
 json_set_output output "$OUTPUT_NAME"
-# Patches can rename the package: record what the APK installs as for the
-# release notes.
-PKG_FILE="$OUT_DIR/${OUTPUT_NAME%.apk}.package"
-if command -v aapt >/dev/null 2>&1; then
-  aapt dump badging "$OUT_DIR/$OUTPUT_NAME" 2>/dev/null \
-    | sed -n "s/^package: name='\([^']*\)'.*/\1/p" | head -n1 > "$PKG_FILE" || true
-  if [ -s "$PKG_FILE" ]; then log "Patched APK installs as $(cat "$PKG_FILE")"; else rm -f "$PKG_FILE"; fi
-fi
 log "Patched (unsigned) APK ready: $OUT_DIR/$OUTPUT_NAME"

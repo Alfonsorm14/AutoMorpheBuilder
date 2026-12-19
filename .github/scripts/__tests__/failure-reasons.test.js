@@ -1,6 +1,6 @@
 'use strict';
 
-const { downloadReasons, patchFailureAnnotation, noPatchesAnnotation, parseDownloaderOutput, wrongBuildAnnotation, wrongBuildFromStderr } = require('../failure-reasons');
+const { downloadReasons, patchFailureAnnotation, noPatchesAnnotation, outputPackageAnnotation, parseDownloaderOutput, wrongBuildAnnotation, wrongBuildFromStderr } = require('../failure-reasons');
 
 describe('downloadReasons', () => {
   test('names each source tried and skips unconfigured ones', () => {
@@ -87,6 +87,22 @@ describe('noPatchesAnnotation', () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('outputPackageAnnotation', () => {
+  test('accepts a matching package ID', () => {
+    expect(outputPackageAnnotation('org.example.patched', 'org.example.patched')).toBeNull();
+  });
+
+  test('reports both package IDs on mismatch', () => {
+    expect(outputPackageAnnotation('org.example.stock', 'org.example.patched'))
+      .toBe('::error title=Unexpected package name::Unexpected package name: org.example.stock (expected org.example.patched)');
+  });
+
+  test('rejects unreadable metadata', () => {
+    expect(outputPackageAnnotation('', 'org.example.patched'))
+      .toBe('::error title=Unreadable package name::Could not read the patched APK package name (expected org.example.patched).');
   });
 });
 
