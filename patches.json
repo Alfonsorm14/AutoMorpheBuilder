@@ -874,13 +874,5 @@
       "Hide membership upselling": true,
       "Open Library on launch": true
     }
-  },
-  "kondratjev/morphe-patches": {
-    "com.medisafe.android.client": {
-      "Change version code": false,
-      "Disable Pairip license check": false,
-      "Disable analytics": false,
-      "Unlock Premium": true
-    }
   }
 }
