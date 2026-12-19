@@ -74,24 +74,24 @@ describe('buildVariantPriorities', () => {
     expect(priorities[4]).toEqual({ arch: 'noarch', dpi: 'nodpi', type: 'APK' });
   });
 
-  test('returns 25 priorities total (5 arch/type combos × 5 DPIs)', () => {
-    // 5 DPIs × 5 arch/type combos per DPI (preferredArch APK,
+  test('returns 30 priorities total (5 arch/type combos × 6 DPIs)', () => {
+    // 6 DPIs × 5 arch/type combos per DPI (preferredArch APK,
     // preferredArch BUNDLE, universal APK, universal BUNDLE, noarch APK)
-    // = 25. If you add or remove a DPI tier, this number must move with
+    // = 30. If you add or remove a DPI tier, this number must move with
     // it — otherwise the per-tier ordering assertions below silently
     // index past the end of the array.
-    expect(buildVariantPriorities('arm64-v8a')).toHaveLength(25);
+    expect(buildVariantPriorities('arm64-v8a')).toHaveLength(30);
   });
 
-  test('DPI tiers are ordered outer-loop: nodpi → 120-640 → 480-640 → 120-480 → 240-480', () => {
+  test('DPI tiers are ordered outer-loop: nodpi → 120-640 → 320-640 → 480-640 → 120-480 → 240-480', () => {
     // Outer loop = DPI, inner loop = arch/type. The first arm64-v8a APK
-    // for each DPI tier should land at indices 0, 5, 10, 15, 20.
+    // for each DPI tier should land at indices 0, 5, 10, 15, 20, 25.
     const priorities = buildVariantPriorities('arm64-v8a');
-    const orderedDpis = ['nodpi', '120-640dpi', '480-640dpi', '120-480dpi', '240-480dpi'];
+    const orderedDpis = ['nodpi', '120-640dpi', '320-640dpi', '480-640dpi', '120-480dpi', '240-480dpi'];
     const firstArm64ApkIndices = orderedDpis.map(dpi =>
       priorities.findIndex(p => p.dpi === dpi && p.arch === 'arm64-v8a' && p.type === 'APK')
     );
-    expect(firstArm64ApkIndices).toEqual([0, 5, 10, 15, 20]);
+    expect(firstArm64ApkIndices).toEqual([0, 5, 10, 15, 20, 25]);
   });
 
   test('480-640dpi tier comes between 120-640dpi and 120-480dpi', () => {

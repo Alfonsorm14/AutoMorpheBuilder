@@ -34,11 +34,11 @@ describe('download/variant', () => {
       expect(priorities[4]).toEqual({ arch: 'noarch', dpi: 'nodpi', type: 'APK' });
     });
 
-    test('returns 25 priorities total (5 arch/type combos × 5 DPIs)', () => {
-      // 5 DPIs × 5 arch/type combos per DPI (preferredArch APK,
+    test('returns 30 priorities total (5 arch/type combos × 6 DPIs)', () => {
+      // 6 DPIs × 5 arch/type combos per DPI (preferredArch APK,
       // preferredArch BUNDLE, universal APK, universal BUNDLE, noarch APK)
-      // = 25. noarch skips the BUNDLE entry, so 4 BUNDLE + 5 APK per tier.
-      expect(buildVariantPriorities('arm64-v8a')).toHaveLength(25);
+      // = 30. noarch skips the BUNDLE entry.
+      expect(buildVariantPriorities('arm64-v8a')).toHaveLength(30);
     });
 
     test('order within a DPI tier: preferred APK, preferred BUNDLE, universal APK, universal BUNDLE, noarch APK', () => {
