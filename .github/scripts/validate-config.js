@@ -69,6 +69,7 @@ const KNOWN_APP_KEYS = new Set([
   'pin_patch_tag',
   'min_sdk',
   'display_name',
+  'output_package',
   'extra_patches',
   'patch_options',
 ]);
@@ -449,6 +450,15 @@ function validateConfig(config) {
     // patch_options (optional): { "Patch name": { "key": value, ... } }
     if ('patch_options' in entry) {
       for (const message of patchOptionsErrors(entry.patch_options)) issues.push({ level: 'error', appId, message });
+    }
+
+    if ('output_package' in entry &&
+        (typeof entry.output_package !== 'string' || !PACKAGE_ID_RE.test(entry.output_package))) {
+      issues.push({
+        level: 'error',
+        appId,
+        message: 'output_package must be a valid Android package ID.',
+      });
     }
 
     // display_name (optional)

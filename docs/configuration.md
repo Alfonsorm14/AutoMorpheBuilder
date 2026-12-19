@@ -108,6 +108,12 @@ Short identifier used in:
 
 Must be unique across `patch_repos`. The schema enforces `^[a-z0-9][a-z0-9-]*$`; the semantic validator rejects duplicate names.
 
+#### `output_package` (optional)
+
+Android package ID of the patched APK. Set it when a published APK installs under a different package ID from the `patch_repos` key. Read the APK from this repository's release with `aapt2 dump badging` or `apkanalyzer manifest application-id` before setting this field. Leave it unset for apps without a published APK.
+
+Obtainium uses this ID to match the installed app. When omitted, it uses the original package ID from the `patch_repos` key. The build compares the patched APK's package ID with that same expected value before uploading it. A mismatch or unreadable package ID fails the app's build. Downloads and patch selection continue to use the original package ID.
+
 #### `repo`
 
 | | |

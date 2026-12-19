@@ -168,6 +168,17 @@ describe('Obtainium row (golden fixture, byte-for-byte)', () => {
     expect(obtainiumRow('com.google.android.youtube', entry)).toBe(LEGACY_YOUTUBE_ROW);
   });
 
+  test('output_package changes only the id in the Obtainium link', () => {
+    const original = 'com.google.android.youtube';
+    const config = {
+      patch_repos: {
+        [original]: { ...REAL_CONFIG.patch_repos[original], output_package: 'org.example.patched' },
+      },
+    };
+    expect(buildObtainiumTable(config).split('\n')[2])
+      .toBe(LEGACY_YOUTUBE_ROW.replace(`%22id%22%3A%22${original}%22`, '%22id%22%3A%22org.example.patched%22'));
+  });
+
   test('all 8 rows use the repo author in additionalSettings', () => {
     for (const [pkgId, entry] of Object.entries(REAL_CONFIG.patch_repos)) {
       const row = obtainiumRow(pkgId, entry);

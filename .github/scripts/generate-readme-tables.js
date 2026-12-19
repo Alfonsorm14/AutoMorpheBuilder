@@ -124,7 +124,7 @@ function obtainiumUrlFor(packageId, name, displayName) {
 /** Format one row of the Obtainium table. */
 function obtainiumRow(packageId, entry) {
   const displayName = displayNameFor(entry);
-  const url = obtainiumUrlFor(packageId, entry.name, displayName);
+  const url = obtainiumUrlFor(entry.output_package ?? packageId, entry.name, displayName);
   const linkHtml = `<a href="${url}"><img src="${OBTAINIUM_BADGE_IMG}" alt="Add to Obtainium" height="50"></a>`;
   return `| ${displayName} | \`^${entry.name}\` | ${linkHtml} |`;
 }

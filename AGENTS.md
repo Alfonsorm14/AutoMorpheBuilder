@@ -25,6 +25,8 @@ Every authoritative file in the repo, with its role. When information conflicts,
 - `.github/pull_request_template.md` — PR description template.
 - `.github/CODEOWNERS` — required reviewers per path.
 
+The optional `patch_repos[*].output_package` stores the package ID read from a published patched APK when it differs from the original. The README generator and `patch_apk.sh` use it, falling back to the original package ID when absent. After the no-patches check, `failure-reasons.js --output-package` rejects a mismatch or unreadable package ID before the APK is staged for upload. See [configuration](docs/configuration.md#output_package-optional).
+
 ## Generated and Managed Files
 
 The repo mixes hand-curated and workflow-generated content. Treat the categories below as a contract — do not move a file across categories without a PR that explains why.
