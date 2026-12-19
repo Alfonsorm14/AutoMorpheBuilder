@@ -19,8 +19,6 @@ on:
 # someone loosens the filter later the explicit `if` enforces the
 # no-PR-runs intent and surfaces it in the workflow editor.
 
-# Workflow-level default. The `update-patches` job below needs to
-# commit + push to main, so it declares `contents: write` per-job.
 permissions:
   contents: read
 
@@ -32,13 +30,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  update-patches:
+  resolve-patches:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
+      contents: read
+    outputs:
+      synced: ${{ steps.sync.outcome == 'success' }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -61,12 +59,48 @@ jobs:
           java-version: '21'
 
       - name: Sync patches.json (skip if no new repos on auto-trigger)
+        id: sync
         if: github.event_name == 'workflow_dispatch' || steps.detect.outputs.has_new_repos == 'true'
         env:
           GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+          PUBLIC_RELEASE_LOOKUP: '1'
           CONFIG_FILE: config.json
           PATCHES_FILE: patches.json
         run: bash scripts/sync-patches.sh
+
+      - name: Upload resolved selections
+        if: steps.sync.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
+        with:
+          name: patch-selections
+          path: patches.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+
+  update-patches:
+    needs: resolve-patches
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout the configuration used to resolve selections
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Download selections from this run
+        if: needs.resolve-patches.outputs.synced == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8
+        with:
+          name: patch-selections
+          path: ${{ runner.temp }}/patch-selections
+
+      - name: Validate and apply patch selections
+        if: needs.resolve-patches.outputs.synced == 'true'
+        run: node .github/scripts/validate-patch-selections.js "$RUNNER_TEMP/patch-selections/patches.json"
 
       - name: Regenerate README tables from config.json
         # Same trigger as the sync step above: only on push to main
@@ -79,11 +113,9 @@ jobs:
         run: node scripts/generate-readme-tables.js
 
       - name: Commit if changed
+        id: commit
         run: |
           set -euo pipefail
-          # Mask GH_TOKEN so the URL-embedded form below never echoes
-          # in logs even if a later change flips on `set -x`.
-          echo "::add-mask::${GH_TOKEN}"
           git config user.name "GitHub Actions"
           git config user.email "actions@github.com"
           git add patches.json README.md
@@ -100,13 +132,16 @@ jobs:
             COMMIT_MSG="chore: sync patches from upstream repos"
           fi
           git commit -m "$COMMIT_MSG"
-          # `actions/checkout` is invoked with `persist-credentials:
-          # false` (hardening pass: 0883d8c) so the auto-provisioned
-          # GITHUB_TOKEN is NOT in the runner's git credential helper.
-          # Push using an inline x-access-token URL instead — the token
-          # is masked above so the URL is safe to print and never lands
-          # in git config or any persisted credential store.
-          BRANCH_NAME="${GITHUB_REF_NAME:-main}"
-          PUSH_URL="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          bash .github/scripts/pipeline/push_with_rebase.sh "${PUSH_URL}" "${BRANCH_NAME}"
-          echo "::notice::Committed and pushed: $(git diff --cached --name-only | tr '\n' ' ')"
+          echo 'changed=true' >> "$GITHUB_OUTPUT"
+
+      - name: Push validated changes
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "::add-mask::${GH_TOKEN}"
+          # A branch advance invalidates the resolved snapshot. Let a new run
+          # resolve that commit instead of rebasing stale selections onto it.
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+            push origin "HEAD:refs/heads/$GITHUB_REF_NAME"

@@ -43,7 +43,7 @@ Some entries may be TODO (`# TODO(pin-aapt2)` etc.) when the value couldn't be c
 
 - `morphe-desktop.jar`: the scripts check `Implementation-Version` against the requested tag. They verify the SHA-256 against the upstream API digest when available, or the manifest pin otherwise. If neither exists, they log that SHA-256 was not verified. Deriving patch metadata from an MPP has a stricter requirement: both the MPP and CLI must have verified upstream digests.
 - `APKEditor.jar`: pinned to `V1.4.9` with its manifest digest; update the version and digest together. This is not an opt-in hash check.
-- Per-repo `*.mpp` files: the GitHub matrix fetch verifies against the per-asset digest when available and re-downloads on a cache mismatch. If no digest is returned, this path retains the legacy fallback without SHA verification. GitLab bundles require a registry digest, and MPP-derived metadata requires an upstream digest on either forge. Patch bundles do not use local per-tag pins.
+- Per-repo `*.mpp` files: the initial download requires the release asset digest on GitHub or the registry digest on GitLab. The matrix and patch step require the same digest in `MPP_SHA256`, including for cached bytes. The cache key includes the digest. A missing digest or mismatch stops the build.
 - `aapt2` (Android build-tools): SHA changes per SDK release. Pin via the specific SDK version (`build-tools;35.0.0`) + a commit that introduces it. `install_aapt.sh` prints the actual SHA at the end of each install with a `TODO(pin-aapt2)` note.
 - `chromium-linux.zip`: SHA changes per Playwright/Chromium release. `install_playwright.sh` prints the actual SHA at the end of each install with a `TODO(pin-chromium)` note.
 

@@ -25,7 +25,21 @@ test('metadata updates and release publishing share a non-cancelling write lock'
   expect(release.concurrency).toEqual(update.concurrency);
   expect(update.concurrency['cancel-in-progress']).toBe(false);
   expect(update.permissions).toEqual({ contents: 'read' });
+  expect(update.jobs['resolve-patches'].permissions).toEqual({ contents: 'read' });
   expect(update.jobs['update-patches'].permissions).toEqual({ contents: 'write' });
+});
+
+test('only the separate push step receives a write token', () => {
+  const { jobs } = workflow('update-patches.yml');
+  const resolve = jobs['resolve-patches'];
+  const write = jobs['update-patches'];
+  expect(JSON.stringify(resolve)).not.toContain('github.token');
+  expect(resolve.steps.find((step) => step.id === 'sync').env.PUBLIC_RELEASE_LOOKUP).toBe('1');
+  expect(write.needs).toBe('resolve-patches');
+  expect(write.env).toBeUndefined();
+  expect(write.steps.filter((step) => step.env?.GH_TOKEN).map((step) => step.name))
+    .toEqual(['Push validated changes']);
+  expect(write.steps.some((step) => /sync-patches|setup-java|npm ci/.test(step.run || step.uses || ''))).toBe(false);
 });
 
 test('build avoids recompressing APKs and skips redundant npm audit requests', () => {

@@ -71,7 +71,7 @@ A patch can still fail for its own reasons after this. If the error names a reso
 
 ## `Wrong version of key store` / `keystore password was incorrect`
 
-**Symptom:** the `Sign APKs` step of `create-release` fails with `No KEY_ALIAS set and no alias could be read`, or `apksigner` reports `keystore password was incorrect` or a `BadPaddingException`.
+**Symptom:** the `Sign APKs` step of `create-release` fails with `Required env var KEY_ALIAS is empty` or `Unexpected publication certificate`, or `apksigner` reports `keystore password was incorrect` or a `BadPaddingException`.
 
 **Cause:** wrong keystore password, **or** the key password differs and only the keystore password is set, **or** the keystore format is not one `apksigner` reads.
 
@@ -79,7 +79,7 @@ A patch can still fail for its own reasons after this. If the error names a reso
 
 - Confirm `KEYSTORE_PASSWORD` matches the password used when the keystore was generated.
 - If the key password differs, set `KEY_PASSWORD` to the key-specific password. `sign_apks.sh` falls back to `KEYSTORE_PASSWORD` when it is unset.
-- If your keystore has multiple aliases and you want a non-first one, set `KEY_ALIAS`. `sign_apks.sh` otherwise uses the first alias from `keytool -list`.
+- Check that the alias configured in the workflow selects the established publication key. Compare the public certificate with `.github/scripts/publication-certificate.json`.
 - `apksigner` reads PKCS12 and JKS keystores. If yours is in another format, convert it locally before base64-encoding:
 
   ```bash

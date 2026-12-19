@@ -350,6 +350,19 @@ Shape:
 
 **Write-back policy:** `pre_download_apks.sh` only updates this section when `auto_update_urls` is `true` AND the app does **not** have `pin_version` set. To force re-resolution on the next run, delete the relevant entries from this object **and** clear `~/.cache/auto-morphe-builder/urls/` on the runner.
 
+## Original APK verification
+
+The original APK signer is checked after the candidate has been selected. For a
+bundle with a signer reference, the check covers every APK inside it before merging.
+
+## Updating patch selections
+
+The metadata job resolves public GitHub releases through the anonymous API and
+hands off a JSON artifact. Its GitLab token, when configured, is used for
+requests to GitLab. The Java metadata process receives neither token. The write
+job validates the artifact against the checked-out configuration. If the
+branch has advanced, rerun the workflow against the current commit.
+
 ## Current defaults
 
 The authoritative complete file (including optional `display_name` labels) is [`config.json`](../config.json). The checked-in settings include:
