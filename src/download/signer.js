@@ -125,18 +125,18 @@ function readSigners(file = SIGNERS_FILE) {
  * @param {Function} [opts.run] execFileSync stand-in, for tests
  * @param {Function} [opts.log]
  * @param {string} [opts.version] version being built, for the suggested entry's "seen"
+ * @param {boolean} [opts.isBundle] shape already determined by the APK selector
  * @param {string} [opts.summary] file the suggested entry is appended to ($GITHUB_STEP_SUMMARY)
  */
 function checkSigner(file, appId, {
   signers = readSigners(), apksignerJar, java = 'java', run = execFileSync, log = console.log,
-  version = '', summary = process.env.GITHUB_STEP_SUMMARY || '',
+  version = '', isBundle, summary = process.env.GITHUB_STEP_SUMMARY || '',
 } = {}) {
   const tool = { apksignerJar, java, run };
   const known = knownDigests(signers, appId);
-  if (!known.length) return reportUnlisted(file, appId, { tool, log, version, summary });
+  if (!known.length) return reportUnlisted(file, appId, { tool, log, version, isBundle, summary });
   const names = listEntries(file, run);
-  const isBundle = !names.includes('AndroidManifest.xml');
-  if (!isBundle) {
+  if (!(isBundle ?? !names.includes('AndroidManifest.xml'))) {
     const [certs] = readCerts([file], tool);
     const verdict = expectSigner(signers, appId, path.basename(file), certs);
     log(`Signer of ${path.basename(file)} matches apk-signers.json (${verdict.matched}).`);
@@ -175,11 +175,11 @@ function listEntries(file, run) {
  * ready for apk-signers.json. Never throws: unlisted apps built without
  * the check before this, and still do.
  */
-function reportUnlisted(file, appId, { tool, log, version, summary }) {
+function reportUnlisted(file, appId, { tool, log, version, isBundle, summary }) {
   const notice = `::notice::No signer listed for ${appId} in .github/scripts/apk-signers.json; signature not checked.`;
   let entry;
   try {
-    entry = unlistedEntry(file, tool, version);
+    entry = unlistedEntry(file, tool, version, isBundle);
   } catch (e) {
     log(`${notice} Its signer couldn't be read either: ${commandData(String((e && e.message) || e).split('\n')[0])}`);
     return { skipped: true, entry: null };
@@ -210,10 +210,10 @@ function commandData(text) {
 }
 
 /** { sha256, subject?, seen? } for the base APK of `file`; throws when it can't be read. */
-function unlistedEntry(file, tool, version) {
+function unlistedEntry(file, tool, version, isBundle) {
   const names = listEntries(file, tool.run);
   let certs;
-  if (names.includes('AndroidManifest.xml')) {
+  if (!(isBundle ?? !names.includes('AndroidManifest.xml'))) {
     certs = expectVerified(readCerts([file], tool)[0], path.basename(file));
   } else {
     const base = baseEntry(names);

@@ -427,13 +427,13 @@ if (!downloadSuccess) {
   process.exit(1);
 }
 const effectiveTargetVersion = TARGET_VERSION;
-// Inspect archives before any extraction, including bundles disguised as APKs.
+// Check archive safety before extraction. A preliminary APK may lack DEX
+// and be replaced by another candidate. The selected output must have DEX.
 for (const file of fs.readdirSync(APKS_DIR)) {
   if (!/\.(apk|xapk|apkm|apks)$/i.test(file)) continue;
   const full = path.join(APKS_DIR, file);
   try {
-    if (detectApkShape(full) === 'bundle' || /\.(xapk|apkm|apks)$/i.test(file)) validateArchiveSafe(full);
-    else validateApkBoundary(full);
+    validateArchiveSafe(full);
   } catch (error) {
     console.error(`::error::Invalid APK archive ${file}: ${error.message}`);
     process.exit(1);
@@ -489,29 +489,6 @@ if (
   apkCandidate = bundleInDir;
 }
 
-// 6c. The original must be signed by the app's developer
-//     (src/download/signer.js). Checked before any merge, because the
-//     merged APK is unsigned. A cached, unsigned <appId>.apk is this
-//     builder's own merge of a bundle from an earlier build: then the
-//     bundle it came from is checked and merged again. Only an unsigned
-//     file gets that second chance; a wrong signer always fails.
-try {
-  try {
-    checkSigner(apkCandidate, APP_ID, { version: effectiveTargetVersion });
-  } catch (error) {
-    const bundle = findBundleInDir(APKS_DIR);
-    if (!(error instanceof UnsignedApkError) || path.basename(apkCandidate) !== `${APP_ID}.apk` || !bundle) throw error;
-    console.log(`${path.basename(apkCandidate)} is an earlier merge (unsigned); checking the bundle and merging it again.`);
-    checkSigner(bundle, APP_ID, { version: effectiveTargetVersion });
-    // Patch only what was checked: drop the cached merge and merge the bundle again below.
-    fs.unlinkSync(apkCandidate);
-    apkCandidate = bundle;
-  }
-} catch (error) {
-  console.error(`::error::Signature check failed: ${error.message}`);
-  process.exit(1);
-}
-
 // 7. If the candidate is an APK without classes.dex, try to swap to a
 //    dex-bearing APK from the same directory; failing that, fall back
 //    to the first split package (which will be merged next).
@@ -545,6 +522,28 @@ if (apkCandidate.endsWith('.apk') && !apkHasDex(apkCandidate)) {
     console.log(`Switching to split package for merge: ${splitFound}`);
     apkCandidate = path.join(APKS_DIR, splitFound);
   }
+}
+
+// Verify the selected input before merging. A cached unsigned merge is only
+// reusable by going back to its original bundle and checking all of its APKs.
+try {
+  const verifyCandidate = (file) => checkSigner(file, APP_ID, {
+    version: effectiveTargetVersion,
+    isBundle: isSplitPackageFile(file),
+  });
+  try {
+    verifyCandidate(apkCandidate);
+  } catch (error) {
+    const bundle = findBundleInDir(APKS_DIR);
+    if (!(error instanceof UnsignedApkError) || path.basename(apkCandidate) !== `${APP_ID}.apk` || !bundle) throw error;
+    console.log(`${path.basename(apkCandidate)} is an earlier merge (unsigned); checking the bundle and merging it again.`);
+    verifyCandidate(bundle);
+    fs.unlinkSync(apkCandidate);
+    apkCandidate = bundle;
+  }
+} catch (error) {
+  console.error(`::error::Signature check failed: ${error.message}`);
+  process.exit(1);
 }
 
 // 8. Merge split packages into a standalone APK if necessary.

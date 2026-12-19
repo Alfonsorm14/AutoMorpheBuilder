@@ -213,6 +213,47 @@ describe('pipeline integration regressions', () => {
     else expect(outputs).not.toContain('apk=');
   });
 
+  test.each([true, false])('checks the signer after selecting an APK with DEX (trusted=%s)', (trusted) => {
+    const appId = 'com.reddit.frontpage';
+    const apps = path.join(dir, 'apps');
+    const input = path.join(dir, 'input');
+    const sdk = path.join(dir, 'sdk');
+    fs.mkdirSync(apps);
+    fs.mkdirSync(input);
+    fs.mkdirSync(path.join(sdk, 'build-tools/test/lib'), { recursive: true });
+    fs.writeFileSync(path.join(sdk, 'build-tools/test/lib/apksigner.jar'), '');
+    fs.writeFileSync(path.join(input, 'AndroidManifest.xml'), 'test manifest');
+    fs.writeFileSync(path.join(input, 'classes.dex'), 'test dex');
+    const first = path.join(apps, `${appId}_24.3-arm64.apk`);
+    const second = path.join(apps, `${appId}_24.3.apk`);
+    execFileSync('zip', ['-q', first, 'AndroidManifest.xml'], { cwd: input });
+    execFileSync('zip', ['-q', second, 'AndroidManifest.xml', 'classes.dex'], { cwd: input });
+    const configFile = path.join(dir, 'config.json');
+    fs.writeFileSync(configFile, JSON.stringify({ preferred_arch: '' }));
+    const allowed = require('../../../src/download/signer').readSigners()[appId].sha256[0];
+    command('aapt', `printf "%s\\n" "package: name='${appId}' versionName='24.3'"`);
+    command('java', 'printf "%s\\n" "${@: -1}" >> "$CHECKED"; digest="$ALLOWED"; if [ "${@: -1}" = "$SECOND" ]; then digest="$SECOND_SIGNER"; fi; printf "apk 0\\nsha256 %s\\n" "$digest"');
+    const checked = path.join(dir, 'checked');
+    const output = path.join(dir, 'output');
+    fs.writeFileSync(output, '');
+    const result = spawnSync(process.execPath, [path.join(root, '.github/scripts/download-supported-apk.js')], {
+      encoding: 'utf8', timeout: 30000,
+      env: environment({
+        APP_ID: appId, TARGET_VERSION: '24.3', APKS_DIR: apps, TOOLS_DIR: path.join(dir, 'tools'),
+        CONFIG_FILE: configFile, GITHUB_OUTPUT: output, ANDROID_HOME: sdk, ANDROID_BUILD_TOOLS_VERSION: 'test',
+        CHECKED: checked, ALLOWED: allowed, SECOND: second, SECOND_SIGNER: trusted ? allowed : '0'.repeat(64),
+      }),
+    });
+    expect(result.stdout).toContain(`Found package in ${apps}: ${first}`);
+    expect(fs.readFileSync(checked, 'utf8').trim()).toBe(second);
+    expect(result.status).toBe(trusted ? 0 : 1);
+    if (trusted) expect(fs.readFileSync(output, 'utf8')).toContain(`apk=${second}`);
+    else {
+      expect(result.stderr).toContain('Signature check failed');
+      expect(fs.readFileSync(output, 'utf8')).not.toContain('apk=');
+    }
+  });
+
   test('replaces existing APK/checksum/provenance assets and preserves hyphenated names', () => {
     const apks = path.join(dir, 'apks');
     fs.mkdirSync(apks);
