@@ -4,6 +4,7 @@ const {
   decodeApkeepCParam,
   listMatchingVariants,
   remainingMatchingVariants,
+  preferVariantsNewAt,
   variantKey,
   buildCodeOf,
   exactBuildOf,
@@ -331,4 +332,35 @@ describe('rankVariantsByArch', () => {
     expect(out).toEqual(urls);
     expect(out).not.toBe(urls);
   });
+
+  describe('preferVariantsNewAt', () => {
+    // The same build seen in two listings: the URL differs per fetch, the
+    // build number and size do not.
+    const refetched = (url) => url.replace('_fn=other', '_fn=refetched');
+
+    test('puts the variants missing from the older listing first, each group in order', () => {
+      const olderBody = [refetched(FAKE_URL_UNIV), refetched(FAKE_URL_V7A)].join('\n');
+      const urls = [FAKE_URL_ARM64, FAKE_URL_V7A, FAKE_URL_UNIV];
+      // FAKE_URL_V7A's vn does not match, so it is not in the older listing
+      // for this version: it counts as new as well.
+      expect(preferVariantsNewAt(urls, olderBody, '26.07.27')).toEqual([FAKE_URL_ARM64, FAKE_URL_V7A, FAKE_URL_UNIV]);
+    });
+
+    test('a variant present in both listings goes after the new ones', () => {
+      const olderBody = refetched(FAKE_URL_ARM64);
+      expect(preferVariantsNewAt([FAKE_URL_ARM64, FAKE_URL_UNIV], olderBody, '26.07.27')).toEqual([FAKE_URL_UNIV, FAKE_URL_ARM64]);
+    });
+
+    test('leaves the order unchanged when the older listing has every variant or none', () => {
+      const urls = [FAKE_URL_ARM64, FAKE_URL_UNIV];
+      expect(preferVariantsNewAt(urls, FAKE_BODY, '26.07.27')).toEqual(urls);
+      expect(preferVariantsNewAt(urls, '', '26.07.27')).toEqual(urls);
+    });
+
+    test('returns a new array', () => {
+      const urls = [FAKE_URL_ARM64];
+      expect(preferVariantsNewAt(urls, '', '26.07.27')).not.toBe(urls);
+    });
+  });
 });
+

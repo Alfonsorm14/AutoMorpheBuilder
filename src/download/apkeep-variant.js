@@ -197,6 +197,26 @@ function remainingMatchingVariants(body, version, tried) {
 }
 
 /**
+ * The variants that an APKPure listing for a newer Android shows but the
+ * listing for the release just below it does not: builds that need exactly
+ * that newer Android. APKPure filters its listing by the `x-sv` (device
+ * Android API) header, and nothing else in the listing says which Android a
+ * variant needs. So those go first, then the rest; each group keeps its
+ * order. A variant counts as the same in both listings when its build number
+ * and size match (variantKey), because the download URLs differ per fetch.
+ *
+ * @param {string[]} urls Variants from the listing for the wanted Android.
+ * @param {string} olderBody The listing body fetched for one Android lower.
+ * @param {string} version
+ * @returns {string[]} A new array.
+ */
+function preferVariantsNewAt(urls, olderBody, version) {
+  const older = new Set(listMatchingVariants(olderBody, version).map(variantKey));
+  const isNew = (u) => !older.has(variantKey(u));
+  return [...urls.filter(isNew), ...urls.filter((u) => !isNew(u))];
+}
+
+/**
  * The build number (`vc`) inside an APKPure download URL's `c` param.
  *
  * @param {string|null} url A URL from pickSmallestMatchingVariant.
@@ -296,6 +316,7 @@ module.exports = {
   decodeApkeepCParam,
   listMatchingVariants,
   remainingMatchingVariants,
+  preferVariantsNewAt,
   variantKey,
   buildCodeOf,
   exactBuildOf,

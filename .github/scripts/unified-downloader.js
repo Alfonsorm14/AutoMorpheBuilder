@@ -46,7 +46,7 @@ const { loadConfig, loadExistingUrl } = require('../../src/download/config');
 const { parseArgs } = require('../../src/download/cli-args');
 const { validateApkVersion } = require('../../src/download/aapt');
 const { findApkFile } = require('../../src/download/scan');
-const { listMatchingVariants, pickSmallestMatchingVariant, remainingMatchingVariants, zipCentralDirNames, hasArchSplit, rankVariantsByArch, variantKey, buildCodeOf, exactBuildOf, versionCodeOf } = require('../../src/download/apkeep-variant');
+const { listMatchingVariants, remainingMatchingVariants, preferVariantsNewAt, zipCentralDirNames, hasArchSplit, rankVariantsByArch, variantKey, buildCodeOf, exactBuildOf, versionCodeOf } = require('../../src/download/apkeep-variant');
 const { inferReleaseUrl } = require('../../src/download/release-slug');
 const apkpureExact = require('../../src/download/apkpure-exact');
 const minSdkLib = require('../../src/download/min-sdk');
@@ -381,7 +381,49 @@ async function verifyUrl(url) {
  * @param {typeof fetch} [fetchImpl]
  * @returns {Promise<string>}
  */
-async function fetchApkpureVersionListing(packageId, fetchImpl = fetch, signal) {
+// The Android API APKPure is told the device runs when an app sets no floor.
+const APKPURE_DEFAULT_SDK = 29;
+
+/**
+ * The Android API to send APKPure as `x-sv`: the app's `min_sdk` from
+ * config.json when it is above the default. APKPure leaves out of its listing
+ * the builds that need a newer Android than the device claims, so a floor of
+ * 30 asked as Android 10 only ever gets the Android 9 builds.
+ *
+ * @param {string} packageId
+ * @returns {number}
+ */
+function apkpureDeviceSdk(packageId) {
+  let floor = 0;
+  try { floor = minSdkLib.minSdkFromConfig(loadConfig(), packageId); } catch { /* no config: default */ }
+  return Math.max(APKPURE_DEFAULT_SDK, floor);
+}
+
+/**
+ * When the app has a minimum Android above the default, put first the
+ * variants APKPure lists only from that Android on (see preferVariantsNewAt).
+ * Costs one extra listing fetch, only for such apps. If that fetch fails the
+ * order is left as it was: the minimum-Android check still guards the file.
+ *
+ * @returns {Promise<string[]>}
+ */
+async function preferFloorVariants(packageId, version, urls, fetchImpl = fetch, signal) {
+  const sdk = apkpureDeviceSdk(packageId);
+  if (sdk <= APKPURE_DEFAULT_SDK || urls.length < 2) return urls;
+  try {
+    const older = await fetchApkpureVersionListing(packageId, fetchImpl, signal, sdk - 1);
+    const ordered = preferVariantsNewAt(urls, older, version);
+    const olderKeys = new Set(listMatchingVariants(older, version).map(variantKey));
+    const onlyNew = urls.filter((u) => !olderKeys.has(variantKey(u))).length;
+    console.error(`[apkpure-variants] ${onlyNew} of ${urls.length} variants are listed only for Android API ${sdk}+; trying those first`);
+    return ordered;
+  } catch (e) {
+    console.error(`[apkpure-variants] Could not compare with the Android API ${sdk - 1} listing (${e.message}); order unchanged`);
+    return urls;
+  }
+}
+
+async function fetchApkpureVersionListing(packageId, fetchImpl = fetch, signal, sdk = apkpureDeviceSdk(packageId)) {
   const apiUrl = `https://api.pureapk.com/m/v3/cms/app_version?hl=en-US&package_name=${encodeURIComponent(packageId)}`;
   // codeql[js/file-access-to-http] reason: apiUrl is the public APKPure
   // protobuf endpoint; only the response text is returned, never
@@ -391,7 +433,7 @@ async function fetchApkpureVersionListing(packageId, fetchImpl = fetch, signal) 
     headers: {
       'User-Agent': 'Mozilla/5.0',
       'x-cv': '3172501',
-      'x-sv': '29',
+      'x-sv': String(sdk),
       'x-gp': '1',
     },
   });
@@ -521,7 +563,7 @@ async function resolveApkeepVariant(packageId, version) {
   // src/download/apkeep-variant.js so it can be unit-tested
   // without standing up the protobuf endpoint. The downloader
   // keeps only the network call and the size logging here.
-  const chosenUrl = (await rankApkpureVariants(listMatchingVariants(body, version), wantedArch()))[0];
+  const chosenUrl = (await rankApkpureVariants(await preferFloorVariants(packageId, version, listMatchingVariants(body, version)), wantedArch()))[0];
   if (!chosenUrl) {
     throw new Error(`No APKPure XAPK URLs found for ${packageId}@${version}`);
   }
@@ -1380,7 +1422,8 @@ async function resolveGooglePlayVersionCodeViaApkpure(packageId, version, arch, 
   // so it takes the smallest variant's number without probing the files;
   // if Play can't deliver it, goopdl retries by version name.
   if (arch !== 'arm64-v8a') throw new Error(`no ${arch} build numbers`);
-  const code = versionCodeOf(pickSmallestMatchingVariant(await fetchApkpureVersionListing(packageId, fetchImpl), version));
+  const listed = listMatchingVariants(await fetchApkpureVersionListing(packageId, fetchImpl), version);
+  const code = versionCodeOf((await preferFloorVariants(packageId, version, listed, fetchImpl))[0] ?? null);
   if (!code) throw new Error(`no build number listed for ${packageId}@${version}`);
   return code;
 }
@@ -1569,6 +1612,7 @@ async function tryOtherApkpureVariants(packageId, version, outputDir, tried, opt
   let urls;
   try {
     urls = remainingMatchingVariants(await fetchApkpureVersionListing(packageId, opts.fetchImpl, deadline.signal), version, tried);
+    urls = await preferFloorVariants(packageId, version, urls, opts.fetchImpl, deadline.signal);
     urls = await rankApkpureVariants(urls, wantedArch(), deadline.signal, opts.fetchImpl);
   } catch (e) {
     console.error(`[apkpure-variants] Could not list other variants: ${e.message}`);
@@ -1953,6 +1997,8 @@ module.exports = {
   resolveGooglePlayVersionCode,
   resolveGooglePlayVersionCodeViaApkpure,
   fetchApkpureVersionListing,
+  apkpureDeviceSdk,
+  preferFloorVariants,
   resolveApkmirrorUrl,
   resolveApkeep,
   resolveApkeepVariant,
