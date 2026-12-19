@@ -50,6 +50,7 @@ jobs:
       repo-versions: ${{ steps.check.outputs.repo-versions }}
       cli-version: ${{ steps.check.outputs.cli-version }}
       cli-repo: ${{ steps.check.outputs.cli-repo }}
+      mpp-digests: ${{ steps.tools.outputs.mpp-digests }}
       skip-list: ${{ steps.filter.outputs.skip-list }}
     env:
       GH_TOKEN: ${{ github.token }}
@@ -297,6 +298,7 @@ jobs:
       PATCH_BRANCH: ${{ matrix.patchBranch }}
       PATCH_TAG: ${{ matrix.patchTag }}
       PATCH_SLUG: ${{ matrix.patchSlug }}
+      MPP_SHA256: ${{ fromJSON(needs.check-versions.outputs.mpp-digests)[matrix.patchSlug] }}
       CLI_VERSION: ${{ needs.check-versions.outputs.cli-version }}
       CLI_REPO: ${{ needs.check-versions.outputs.cli-repo }}
 
@@ -383,7 +385,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: ${{ env.TOOLS_DIR }}/${{ matrix.patchSlug }}.mpp
-          key: morphe-patches-${{ matrix.patchSlug }}-${{ matrix.patchTag }}
+          key: morphe-patches-${{ matrix.patchSlug }}-${{ env.MPP_SHA256 }}
 
       # See AGENTS.md "Common failures" → "java.lang.NoSuchMethodError" for the full rationale.
 

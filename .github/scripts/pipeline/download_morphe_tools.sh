@@ -151,6 +151,7 @@ fi
 
 # --- patches .mpp files ---------------------------------------------------
 
+mpp_digests='{}'
 while IFS='|' read -r repo tag slug; do
   mpp_dest="$TOOLS_DIR/${slug}.mpp"
   scratch="$(mktemp -d "${RUNNER_TEMP:-/tmp}/patches.XXXXXX")"
@@ -174,14 +175,10 @@ while IFS='|' read -r repo tag slug; do
       log_error "Failed to download patches bundle for ${repo}@${tag}"
       exit 1
     fi
-    actual_sha="$(sha256sum "$scratch/$asset_name" | awk '{print $1}')"
-    if [ "$actual_sha" != "$expected_sha" ]; then
-      log_error "Patches SHA-256 verification failed for ${repo}@${tag}: expected ${expected_sha}, got ${actual_sha}"
-      exit 1
-    fi
-    log "${asset_name} SHA-256 verified against ${repo}'s package registry digest (${actual_sha})"
+    verify_mpp_digest "$scratch/$asset_name" "$expected_sha"
     mv "$scratch/$asset_name" "$mpp_dest"
     rm -rf "$scratch"
+    mpp_digests="$(jq -c --arg slug "$slug" --arg digest "$expected_sha" '.[$slug] = $digest' <<< "$mpp_digests")"
     continue
   fi
   gh_release_download "$repo" "$tag" 'patches-*.mpp' "$scratch" >/dev/null
@@ -192,11 +189,9 @@ while IFS='|' read -r repo tag slug; do
   fi
   asset_name="$(basename "${assets[0]}")"
   api_sha="$(gh_asset_sha256 "$repo" "$tag" "$asset_name")"
-  actual_sha="$(sha256sum "${assets[0]}" | awk '{print $1}')"
-  if [ -z "$api_sha" ] || [ "$actual_sha" != "$api_sha" ]; then
-    log_error "Patches SHA-256 verification failed for ${repo}@${tag}"
-    exit 1
-  fi
+  verify_mpp_digest "${assets[0]}" "$api_sha"
   mv "${assets[0]}" "$mpp_dest"
   rm -rf "$scratch"
+  mpp_digests="$(jq -c --arg slug "$slug" --arg digest "$api_sha" '.[$slug] = $digest' <<< "$mpp_digests")"
 done < <(node "$(dirname "$0")/../build-plan.js" | jq -r 'unique_by(.patchSlug)[] | "\(.patchRepo)|\(.patchTag)|\(.patchSlug)"')
+json_set_output mpp-digests "$mpp_digests"

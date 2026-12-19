@@ -24,6 +24,7 @@
 #   PATCH_TAG         required  morphe patch tag (e.g. v1.32.0)
 #   PATCH_REPO        required  patch repo slug (used to find .mpp)
 #   PATCH_SLUG        required  repo slug for filename lookup
+#   MPP_SHA256        required  SHA-256 verified by check-versions
 #   CLI_JAR           optional  explicit morphe-desktop jar override
 #   TOOLS_DIR         optional  default ./tools
 #   OUT_DIR           optional  default ./out
@@ -35,6 +36,7 @@ set -Eeuo pipefail
 . "$(dirname "$0")/lib/common.sh"
 . "$(dirname "$0")/lib/json.sh"
 . "$(dirname "$0")/lib/config.sh"
+. "$(dirname "$0")/lib/checksums.sh"
 
 APP_ID="${APP_ID:-}"
 APP_NAME="${APP_NAME:-}"
@@ -68,10 +70,7 @@ if [ -z "$JAR" ] || [ ! -f "$JAR" ]; then
 fi
 
 MPP="$TOOLS_DIR/${PATCH_SLUG}.mpp"
-if [ ! -f "$MPP" ]; then
-  log_error "Patch file not found: $MPP"
-  exit 1
-fi
+verify_mpp_digest "$MPP" "${MPP_SHA256:-}"
 
 # --- patches.json → enabled/disabled lists --------------------------------
 

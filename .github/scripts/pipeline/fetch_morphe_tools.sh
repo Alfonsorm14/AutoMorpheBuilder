@@ -19,6 +19,7 @@
 #   PATCH_REPO    required  e.g. MorpheApp/morphe-patches
 #   PATCH_TAG     required  e.g. v1.32.0
 #   PATCH_SLUG    required  e.g. MorpheApp-morphe-patches
+#   MPP_SHA256    required  SHA-256 verified by check-versions
 #   CLI_REPO      required  e.g. MorpheApp/morphe-desktop (sourced from
 #                          config.json's `cli.repo` by check-versions.sh)
 #   CLI_VERSION   required  e.g. v1.11.0
@@ -30,7 +31,7 @@
 #   `APKEditor.jar`, the downloaded artifact is also checked against
 #   that digest. A mismatch hard-fails the build. The `<slug>.mpp` is
 #   NOT pinned in the global manifest (its SHA changes per release
-#   tag); it is checked against the exact release API digest. MPP-derived
+#   tag); it is checked against the digest verified by check-versions. MPP-derived
 #   metadata additionally requires both the MPP and CLI API digests.
 
 set -Eeuo pipefail
@@ -43,6 +44,7 @@ set -Eeuo pipefail
 PATCH_REPO="${PATCH_REPO:-}"
 PATCH_TAG="${PATCH_TAG:-}"
 PATCH_SLUG="${PATCH_SLUG:-}"
+MPP_SHA256="${MPP_SHA256:-}"
 CLI_REPO="${CLI_REPO:-}"
 CLI_VERSION="${CLI_VERSION:-}"
 TOOLS_DIR="${TOOLS_DIR:-./tools}"
@@ -58,149 +60,41 @@ gh_require_token
 mkdir -p "$TOOLS_DIR"
 
 # --- patches .mpp --------------------------------------------------------
-#
-# The .mpp at $MPP_DEST can come from `actions/cache` (this script runs
-# after the build job's `Cache patches .mpp` step). Before fd537df removed
-# `restore-keys: morphe-patches-<slug>-`, that step could silently restore
-# a `.mpp` from an older tag, and `fetch_morphe_tools.sh` would skip the
-# download because the file already existed — leaving a stale bundle in
-# place for the rest of the build. Verify the bytes against the per-asset
-# digest served by the GitHub release API; if they disagree, delete the
-# cached file and re-download. A stale `.mpp` therefore always fails the
-# verify-and-re-fetch loop and self-heals on the next run, without
-# requiring a manual `gh cache delete`.
 
-MPP_DEST="$TOOLS_DIR/${PATCH_SLUG}.mpp"
+MPP_DEST="$TOOLS_DIR/$PATCH_SLUG.mpp"
+mpp_sha="$MPP_SHA256"
+if [[ ! "$mpp_sha" =~ ^[0-9a-f]{64}$ ]]; then
+  log_error "Missing or invalid preflight SHA-256 for $PATCH_REPO@$PATCH_TAG."
+  exit 1
+fi
 
-# Resolve the exact asset name from the release API so the per-asset
-# digest we look up matches the bytes we download. `gh release view
-# --json assets` is a single small request and is the same call shape
-# `gh_asset_sha256` uses internally. If the API call fails (rate limit,
-# private fork without workflow auth), we fall back to the legacy
-# `patches-*.mpp` glob and skip SHA verification with a warning.
-PATCH_HOST="$(node "$(dirname "$0")/../patch-source-runtime.js" host "$PATCH_REPO")"
-MPP_ASSET_URL=""
-if [ "$PATCH_HOST" != "github" ]; then
-  # Non-GitHub sources resolve their bundle and its per-file SHA-256 from the
-  # forge's own package registry. Unlike the GitHub route below there is no
-  # "no digest available" fallback: an unverifiable bundle fails the build.
-  bundle="$(node "$(dirname "$0")/../patch-source-runtime.js" mpp "$PATCH_REPO" "$PATCH_TAG")" || {
-    log_error "${PATCH_REPO}@${PATCH_TAG}: could not resolve a verifiable patches bundle."
-    exit 1
-  }
-  mpp_asset_name="$(printf '%s' "$bundle" | cut -f1)"
-  MPP_ASSET_URL="$(printf '%s' "$bundle" | cut -f2)"
-  api_mpp_sha_override="$(printf '%s' "$bundle" | cut -f3)"
-  if [ -z "$mpp_asset_name" ] || [ -z "$MPP_ASSET_URL" ] || [ -z "$api_mpp_sha_override" ]; then
-    log_error "${PATCH_REPO}@${PATCH_TAG}: incomplete patches bundle metadata."
-    exit 1
-  fi
+if [ -e "$MPP_DEST" ] || [ -L "$MPP_DEST" ]; then
+  verify_mpp_digest "$MPP_DEST" "$mpp_sha"
 else
-  mpp_asset_name="$(gh release view "$PATCH_TAG" --repo "$PATCH_REPO" --json assets \
-    --jq '[.assets[] | select(.name | startswith("patches-")) | select(.name | endswith(".mpp")) | .name][0] // empty' \
-    2>/dev/null || true)"
-  if [ -z "$mpp_asset_name" ]; then
-    log_warn "${PATCH_REPO}@${PATCH_TAG}: could not resolve patches-*.mpp asset name from release API; SHA-256 verification will be skipped for this run."
-  fi
-fi
-
-# Pre-resolve the API digest so the verify-and-re-fetch loop can compare
-# without re-issuing the API call on the re-download path. `gh_asset_sha256`
-# returns "" on failure (network / auth / asset missing), in which case
-# `verify_or_fetch_mpp` falls back to "file must exist, no SHA check".
-api_mpp_sha=""
-if [ "$PATCH_HOST" != "github" ]; then
-  api_mpp_sha="$api_mpp_sha_override"
-elif [ -n "$mpp_asset_name" ]; then
-  api_mpp_sha="$(gh_asset_sha256 "$PATCH_REPO" "$PATCH_TAG" "$mpp_asset_name" || true)"
-fi
-
-# verify_or_fetch_mpp <dest> <expected_sha> <repo> <tag> <asset_name>
-#
-# Ensures <dest> exists and matches <expected_sha>. If the file is
-# missing OR its bytes don't match the upstream digest, delete it and
-# re-download. Re-verifies after the re-download so a republish attack
-# (upstream served tampered bytes between the two API calls) still fails
-# closed. Returns 0 on success, 1 on unrecoverable failure.
-verify_or_fetch_mpp() {
-  local dest="$1" expected_sha="$2" repo="$3" tag="$4" asset_name="$5"
-  local actual_sha="" dest_name="${dest##*/}"
-
-  if [ -z "$expected_sha" ]; then
-    # No API digest — preserve the legacy behaviour: download if
-    # missing, otherwise keep what's on disk.
-    if [ ! -f "$dest" ]; then
-      log "Downloading patches from ${repo}@${tag} (no SHA verification available)..."
-      gh_release_download "$repo" "$tag" "patches-*.mpp" "$TOOLS_DIR" >/dev/null || true
-      for f in "$TOOLS_DIR"/patches-*.mpp; do
-        [ -f "$f" ] && mv "$f" "$dest"
-        break
-      done
+  mpp_scratch="$(mktemp -d "$TOOLS_DIR/.mpp.XXXXXX")"
+  trap 'rm -rf -- "$mpp_scratch"' EXIT
+  if [ "$(node "$(dirname "$0")/../patch-source-runtime.js" host "$PATCH_REPO")" = github ]; then
+    gh_release_download "$PATCH_REPO" "$PATCH_TAG" 'patches-*.mpp' "$mpp_scratch" >/dev/null
+    mpp_files=("$mpp_scratch"/*.mpp)
+    if [ "${#mpp_files[@]}" -ne 1 ]; then
+      log_error "Expected exactly one patches archive for $PATCH_REPO@$PATCH_TAG."
+      exit 1
     fi
-    return 0
-  fi
-
-  if [ -e "$dest" ]; then
-    # `-e` matches any path entry (regular file, directory, symlink,
-    # etc.) so a stray directory at $dest — which would otherwise be
-    # invisible to the `[ -f ]` test and silently break the `mv`
-    # below with "cannot overwrite directory" — still gets cleaned up.
-    if [ ! -f "$dest" ]; then
-      log_warn "${dest_name} exists but is not a regular file; removing before re-download."
-      rm -rf "$dest"
-    else
-      actual_sha="$(sha256sum "$dest" | awk '{print $1}')"
-      if [ "$actual_sha" = "$expected_sha" ]; then
-        log "${dest_name} SHA-256 verified against upstream API digest (${actual_sha})"
-        return 0
-      fi
-      log_warn "${dest_name} SHA-256 mismatch (cache stale? got ${actual_sha}, expected ${expected_sha}). Re-downloading from ${repo}@${tag}."
-      rm -rf "$dest"
-    fi
-  fi
-
-  log "Downloading patches from ${repo}@${tag}..."
-  if [ -n "$MPP_ASSET_URL" ]; then
-    # Non-GitHub source: the registry download URL resolved above. The
-    # post-download SHA check below is the only gate, and it is mandatory.
-    if ! with_retry 3 5 curl -fsSL --proto '=https' --tlsv1.2 \
-        -o "$dest" -- "$MPP_ASSET_URL"; then
-      log_error "Failed to download ${asset_name} from ${repo}@${tag}."
-      return 1
-    fi
-  elif [ -n "$asset_name" ]; then
-    gh_release_download "$repo" "$tag" "$asset_name" "$TOOLS_DIR" >/dev/null || true
-    if [ -f "$TOOLS_DIR/$asset_name" ] && [ "$TOOLS_DIR/$asset_name" != "$dest" ]; then
-      mv "$TOOLS_DIR/$asset_name" "$dest"
-    fi
+    mpp_file="${mpp_files[0]}"
   else
-    gh_release_download "$repo" "$tag" "patches-*.mpp" "$TOOLS_DIR" >/dev/null || true
-    for f in "$TOOLS_DIR"/patches-*.mpp; do
-      [ -f "$f" ] && mv "$f" "$dest"
-      break
-    done
+    bundle="$(node "$(dirname "$0")/../patch-source-runtime.js" mpp "$PATCH_REPO" "$PATCH_TAG")"
+    IFS=$'\t' read -r asset_name asset_url registry_sha <<< "$bundle"
+    if [ -z "$asset_name" ] || [ -z "$asset_url" ] || [ "$registry_sha" != "$mpp_sha" ]; then
+      log_error "Patch asset metadata does not match preflight for $PATCH_REPO@$PATCH_TAG."
+      exit 1
+    fi
+    mpp_file="$mpp_scratch/patches.mpp"
+    with_retry 3 5 curl -fsSL --proto '=https' --tlsv1.2 -o "$mpp_file" -- "$asset_url"
   fi
-
-  if [ ! -f "$dest" ]; then
-    log_error "Failed to obtain ${dest} from ${repo}@${tag}."
-    return 1
-  fi
-
-  actual_sha="$(sha256sum "$dest" | awk '{print $1}')"
-  if [ "$actual_sha" != "$expected_sha" ]; then
-    log_error "${dest_name} SHA-256 mismatch after re-download: expected ${expected_sha}, got ${actual_sha}. Upstream republish attack or stale API digest; investigate before re-running."
-    return 1
-  fi
-  log "${dest_name} SHA-256 verified against upstream API digest (${actual_sha})"
-  return 0
-}
-
-if ! verify_or_fetch_mpp "$MPP_DEST" "$api_mpp_sha" "$PATCH_REPO" "$PATCH_TAG" "$mpp_asset_name"; then
-  exit 1
-fi
-if [ ! -f "$MPP_DEST" ]; then
-  log_error "Failed to obtain ${MPP_DEST} from ${PATCH_REPO}@${PATCH_TAG}."
-  exit 1
+  verify_mpp_digest "$mpp_file" "$mpp_sha"
+  mv -- "$mpp_file" "$MPP_DEST"
+  rm -rf -- "$mpp_scratch"
+  trap - EXIT
 fi
 json_set_output patches_tag "$PATCH_TAG"
 

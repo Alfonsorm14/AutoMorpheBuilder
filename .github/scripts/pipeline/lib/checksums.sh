@@ -112,3 +112,20 @@ tools_sha_pinned_version() {
   )"
   printf '%s' "$row_ver"
 }
+verify_mpp_digest() {
+  local file="$1" expected="$2" actual
+  if [[ ! "$expected" =~ ^[0-9a-f]{64}$ ]]; then
+    log_error "Missing or invalid preflight SHA-256 for ${file##*/}."
+    return 1
+  fi
+  if [ ! -f "$file" ] || [ -L "$file" ]; then
+    log_error "Expected a regular patches archive: ${file##*/}."
+    return 1
+  fi
+  actual="$(sha256sum -- "$file" | awk '{print $1}')" || return 1
+  if [ "$actual" != "$expected" ]; then
+    log_error "Patches SHA-256 mismatch for ${file##*/}."
+    return 1
+  fi
+  log "Patches SHA-256 verified: ${file##*/}."
+}
