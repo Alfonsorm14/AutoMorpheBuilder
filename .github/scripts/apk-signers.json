@@ -15,6 +15,26 @@
     "subject": "CN=Mobile Apps, O=reddit Inc., L=San Francisco, ST=CA, C=US",
     "seen": "2026.45.0"
   },
+  "com.facebook.katana": {
+    "sha256": ["911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27","e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"],
+    "seen": "589.0.0.103.55"
+  },
+  "com.audible.application": {
+    "sha256": ["57901d5c9f6744f28636f98f68ae5a3248571c0ef610470c09b08b34b6b3a80f"],
+    "seen": "26.41.07"
+  },
+  "com.zhiliaoapp.musically": {
+    "sha256": ["9041803e91bcb814b4b4399fb5c85a91640b755e5e8ba76813814bf4cf2ab5ba"],
+    "seen": "48.2.1"
+  },
+  "com.truecaller": {
+    "sha256": ["7712b5f255f2c85b8b164519116ac4381bb9a3582dcdd2b73ac06ee7464913ae"],
+    "seen": "26.10.6"
+  },
+  "com.brave.browser": {
+    "sha256": ["9c2db70513515fdbfbbc585b3edf3d7123d4dc67c94ffd306361c1d79bbf18ac"],
+    "seen": "1.92.140"
+  },
   "com.sofascore.results": {
     "sha256": ["ecd3a2c9902adbef2653b105924a97f1755bbebb93c5f2b2a1fb56c7b009f841"],
     "subject": "CN=Sofa Score, OU=Mobile, O=SofaScore, L=UK, ST=UK, C=UK",
