@@ -57,7 +57,7 @@ function minAndroid(text) {
  */
 function buildVariantPriorities(preferredArch) {
   const archs = [preferredArch, 'universal', 'noarch'];
-  const dpis = ['nodpi', '120-640dpi', '480-640dpi', '120-480dpi', '240-480dpi'];
+  const dpis = ['nodpi', '120-640dpi', '320-640dpi', '480-640dpi', '120-480dpi', '240-480dpi'];
   const priorities = [];
   for (const dpi of dpis) {
     for (const arch of archs) {
