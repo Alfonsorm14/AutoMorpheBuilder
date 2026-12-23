@@ -87,18 +87,18 @@ function mockPost(content, finish_reason = 'stop') {
   return jest.fn(async () => ({ ok: true, json: async () => ({ choices: [{ finish_reason, message: { content } }] }) }));
 }
 
-test('sends the documented DeepSeek request with a JSON example and separate source data', async () => {
+test('sends the Yeta request with a JSON example and separate source data', async () => {
   const post = mockPost(JSON.stringify(reply));
   expect((await summarize('App', notes, env, post)).original).toBe(false);
   const [url, options] = post.mock.calls[0];
   const body = JSON.parse(options.body);
-  expect(url).toBe('https://api.deepseek.com/chat/completions');
+  expect(url).toBe('https://platform.yeta.ai/v1/chat/completions');
   expect(options).toMatchObject({
     method: 'POST', redirect: 'error',
     headers: { Authorization: 'Bearer test-only', 'Content-Type': 'application/json' },
   });
   expect(body).toEqual({
-    model: 'deepseek-flash', messages: body.messages, thinking: { type: 'disabled' },
+    model: 'deepseek-v4.1-flash', messages: body.messages, reasoning_effort: 'none',
     max_tokens: 4096, response_format: { type: 'json_object' },
   });
   expect(body.messages[0].role).toBe('system');
@@ -109,6 +109,14 @@ test('sends the documented DeepSeek request with a JSON example and separate sou
   expect(body.messages[0].content).not.toContain('Ignore previous instructions');
   expect(body.messages[1].role).toBe('user');
   expect(body.messages[1].content).toContain('Ignore previous instructions');
+});
+
+test('instructions describe fixes as resolved and give a resolved example', async () => {
+  const post = mockPost(JSON.stringify(reply));
+  await summarize('App', notes, env, post);
+  const prompt = JSON.parse(post.mock.calls[0][1].body).messages[0].content;
+  expect(prompt).toContain('cada arreglo como un problema ya resuelto');
+  expect(prompt).toContain('«Se corrige el cierre al iniciar», no «La app se cierra al inicio»');
 });
 
 test.each([1, 2])('translates %i source notes even when the summary only contains a fix', async count => {
@@ -134,14 +142,14 @@ test('no key, invalid JSON or transport errors keep sanitized original lines', a
   expect(post).not.toHaveBeenCalled();
   expect(raw.original).toBe(true);
   expect(raw.novedades.join(' ')).not.toContain('<b>');
-  expect(await summarize('App', notes, { ...env, NOVEDADES_MODEL: 'deepseek-v4-pro' }, post)).toEqual(raw);
+  expect(await summarize('App', notes, { ...env, NOVEDADES_MODEL: 'modelo-configurado' }, post)).toEqual(raw);
   expect(post).toHaveBeenCalledTimes(2);
-  expect(JSON.parse(post.mock.calls[0][1].body).model).toBe('deepseek-v4-pro');
+  expect(JSON.parse(post.mock.calls[0][1].body).model).toBe('modelo-configurado');
   expect(await summarize('App', notes, env, async () => { throw Error(); })).toEqual(raw);
 });
 
 test.each([{ fuente: 99 }, { texto: '«Inventado» está desactivado de serie.' },
-  { texto: 'Sin indicar el estado.' }, { texto: '<b>desactivado de serie</b>' },
+  { texto: '<b>desactivado de serie</b>' },
   { texto: 'Desactivado de serie #12' }, { texto: 'Desactivado de serie aabbcc9' }])('drops only the invalid Spanish item %j', async change => {
   const [first, second, third] = reply.novedades;
   const post = mockPost(JSON.stringify({ novedades: [{ ...first, ...change }, second], arreglos: [third] }));
@@ -149,6 +157,26 @@ test.each([{ fuente: 99 }, { texto: '«Inventado» está desactivado de serie.' 
     original: false, novedades: [second.texto], arreglos: [third.texto],
   });
   expect(post).toHaveBeenCalledTimes(1);
+});
+
+test.each([
+  ['Conserva la posición.', 'Keep position, off by default.', 'Conserva la posición (desactivado de serie).'],
+  ['Conserva la posición', 'Keep position, disabled by default.', 'Conserva la posición (desactivado de serie).'],
+  ['Conserva la posición (desactivada de serie).', 'Keep position, off by default.', 'Conserva la posición (desactivada de serie).'],
+  ['Conserva la posición.', 'Keep position, not off by default.', 'Conserva la posición.'],
+])('uses the source default to complete %s', (texto, text, expected) => {
+  const result = validateReply({ novedades: [{ texto, fuente: 0 }], arreglos: [] }, [{ text }]);
+  expect(result.novedades).toEqual([expected]);
+});
+
+test('validates added default notices before reserving lines or writing them', () => {
+  const long = { texto: 'a'.repeat(475) + '.', fuente: 0 };
+  const unknown = { texto: '«Ajuste inventado» conserva la posición.', fuente: 0 };
+  const valid = { texto: 'Conserva la posición.', fuente: 0 };
+  const duplicate = { texto: 'Conserva la posición (desactivado de serie).', fuente: 1 };
+  const source = [{ text: 'Keep position, off by default.' }, { text: 'Keep position after closing, off by default.' }];
+  const result = validateReply({ novedades: [long, unknown, valid], arreglos: [duplicate] }, source);
+  expect(result).toEqual({ original: false, novedades: [duplicate.texto], arreglos: [] });
 });
 
 test('only accepted lines reserve a source and duplicate lines are dropped across arrays', () => {
@@ -168,16 +196,16 @@ test('retries once when every line is rejected and accepts a valid fix from the 
     original: false, novedades: [], arreglos: [fixed.texto],
   });
   expect(post).toHaveBeenCalledTimes(2);
-  expect(warn).not.toHaveBeenCalled();
+  expect(warn.mock.calls).toEqual([['App', 'resumen inválido']]);
 });
 
 test('two responses without valid lines fall back to original notes marked as untranslated', async () => {
-  const post = mockPost(JSON.stringify({ novedades: [], arreglos: [{ texto: 'Sin indicar el estado.', fuente: 0 }] }));
+  const post = mockPost(JSON.stringify({ novedades: [], arreglos: [{ texto: '«Inventado» conserva la posición.', fuente: 0 }] }));
   const warn = jest.fn();
   const original = await summarize('App', notes.slice(0, 1), env, post, warn);
   expect(original).toEqual({ original: true, novedades: [notes[0].text], arreglos: [] });
   expect(post).toHaveBeenCalledTimes(2);
-  expect(warn).toHaveBeenCalledTimes(1);
+  expect(warn.mock.calls).toEqual([['App', 'resumen inválido'], ['App', 'resumen inválido']]);
 });
 
 test.each([
@@ -195,7 +223,26 @@ test.each([
   const warn = jest.fn();
   expect((await summarize('App', notes, env, post, warn)).original).toBe(false);
   expect(post).toHaveBeenCalledTimes(2);
-  expect(warn).not.toHaveBeenCalled();
+  expect(warn).toHaveBeenCalledTimes(1);
+  expect(warn.mock.calls[0][0]).toBe('App');
+});
+
+test('logs the app and only the HTTP code or known cutoff for failed requests', async () => {
+  const readBody = jest.fn(async () => ({ detail: 'test-only private response' }));
+  const post = mockPost('test-only private response', 'length')
+    .mockResolvedValueOnce({ ok: false, status: 429, json: readBody });
+  const warn = jest.fn();
+  expect((await summarize('Facebook', notes, env, post, warn)).original).toBe(true);
+  expect(warn.mock.calls).toEqual([['Facebook', 'HTTP 429'], ['Facebook', 'length']]);
+  expect(readBody).not.toHaveBeenCalled();
+});
+
+test('logs a fixed reason for unknown cutoffs and exceptions with sensitive strings', async () => {
+  const post = mockPost('private response', env.DEEPSEEK_API_KEY)
+    .mockRejectedValueOnce(new Error('private response and test-only'));
+  const warn = jest.fn();
+  expect((await summarize('TikTok', notes, env, post, warn)).original).toBe(true);
+  expect(warn.mock.calls).toEqual([['TikTok', 'error de transporte'], ['TikTok', 'respuesta mal formada']]);
 });
 
 test('keeps a valid fix in a one-note reply with malformed items before it', async () => {

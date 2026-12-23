@@ -64,9 +64,11 @@ All modes require the two [Telegram Actions secrets](release-process.md#optional
 
 ### Spanish summaries
 
-Set the optional Actions secret `DEEPSEEK_API_KEY` to send the app name and filtered upstream patch notes with their tags to DeepSeek. The Actions variable `NOVEDADES_MODEL` defaults to `deepseek-flash`. The model must support [DeepSeek JSON Output](https://api-docs.deepseek.com/guides/json_mode/). The request disables [thinking mode](https://api-docs.deepseek.com/guides/thinking_mode/).
+The optional Actions secret `DEEPSEEK_API_KEY` takes a Yeta API key. The summary step sends the app name and filtered upstream notes with their tags to `https://platform.yeta.ai/v1/chat/completions`. The Actions variable `NOVEDADES_MODEL` defaults to `deepseek-v4.1-flash`. The request uses `reasoning_effort: "none"`, `max_tokens: 4096` and `response_format: {"type":"json_object"}`.
 
 Summaries can use a single source note and contain at least one sentence total, with up to 6 new features and 3 fixes. Each sentence references its source line and preserves the original setting names. Invalid sentences are dropped individually. If a request fails or produces no valid sentences, the workflow tries once more. If both attempts fail or the key is missing, the first available lines are marked «(sin traducir)». Empty ranges are identified explicitly.
+
+Fixes are phrased as resolved. When the source says a feature is off by default, the summary adds «(desactivado de serie)» if needed and validates the resulting sentence. Failed requests log the app and the HTTP status or a bounded reason. The key and response stay out of the log.
 
 ### `changelog_scope` (optional per app)
 

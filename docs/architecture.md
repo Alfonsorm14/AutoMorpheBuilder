@@ -143,7 +143,7 @@ Depends on `check-versions` and `build`; publishes successful matrix artifacts e
 
 ### `novedades` and `write-novedades`
 
-Before publication, `check-versions` snapshots the last completed release per app. After publication on `main`, the read-only `novedades` job intersects the build plan with the tags recorded after successful uploads. Only the summary step receives `DEEPSEEK_API_KEY`. The optional `NOVEDADES_MODEL` selects the model. Upstream notes are untrusted JSON data and never enter a shell command.
+Before publication, `check-versions` snapshots the last completed release per app. After publication on `main`, the read-only `novedades` job intersects the build plan with the tags recorded after successful uploads. Only the Yeta summary step receives `DEEPSEEK_API_KEY`. The optional `NOVEDADES_MODEL` selects the model. Upstream notes are untrusted JSON data and never enter a shell command.
 
 The separate writer checks the source SHA, published tags, planned app and bundle versions, and summary structure. It derives links locally and can commit only `NOVEDADES.md` and `docs/novedades-archivo.md`. The `morphe-writes-to-main` group serializes this push with the other writers. Only the push step receives a Git credential, and a concurrent branch advance prevents the push. Idle runs can still rotate the archive. History failures are non-blocking.
 
