@@ -4,7 +4,7 @@ This document describes how AutoMorpheBuilder produces, tags, publishes, and pru
 
 ## Overview
 
-The `morphe-build.yml` workflow runs on a daily cron (`15 5 * * *` UTC) and on `workflow_dispatch`. The full pipeline is:
+The `morphe-build.yml` workflow runs twice a day on cron (`15 5 * * *` and `47 17 * * *` UTC; the second is a backstop, since GitHub sometimes drops or delays scheduled runs, and only builds what changed) and on `workflow_dispatch`. The full pipeline is:
 
 1. **`check-versions`** resolves per-app patch tags and the CLI tag, then filters runs using complete assets and matching build-input provenance. Manual runs bypass this check for named **apps** or for all compatible apps with **force**.
 2. **`build`** (matrix per app, no signing secrets) downloads the APK and runs `morphe-desktop patch --unsigned`. `create-release` then signs each APK with `apksigner` before publishing.

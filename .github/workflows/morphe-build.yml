@@ -14,6 +14,7 @@ on:
         default: ""
   schedule:
     - cron: "15 5 * * *" # daily at 05:15 UTC
+    - cron: "47 17 * * *" # second daily run at 17:47 UTC: backstop when GitHub drops or delays the morning run
 
 # Belt-and-braces guard: the `on:` block above does not include
 # `pull_request`, but if someone adds it later the explicit `if` makes
