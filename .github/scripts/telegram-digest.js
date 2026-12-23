@@ -4,6 +4,7 @@ const { execFile } = require('node:child_process');
 const { readFileSync } = require('node:fs');
 const { setTimeout: sleep } = require('node:timers/promises');
 const { promisify } = require('node:util');
+const { verifiedEntries, summaryLines } = require('./novedades');
 
 const exec = promisify(execFile);
 const TELEGRAM_LIMIT = 4096;
@@ -94,7 +95,8 @@ async function sendDigest(env, loadNotes = releaseNotes, post = fetch, pause = s
   const overview = [summary, ...releaseHeaders].join('\n\n');
   const remaining = TELEGRAM_LIMIT - overview.length;
   const fallback = `${header.slice(0, 3).join('\n')}\nSee the workflow run for full release details.`;
-  const mode = env.CONFIG_FILE && JSON.parse(readFileSync(env.CONFIG_FILE, 'utf8')).telegram_changelog;
+  const config = env.CONFIG_FILE && JSON.parse(readFileSync(env.CONFIG_FILE, 'utf8'));
+  const mode = config?.telegram_changelog;
   const send = (text) => postMessage(post, token, chatId, text);
   const sections = () => Promise.all(tags.map(async (tag) => {
     try {
@@ -103,6 +105,26 @@ async function sendDigest(env, loadNotes = releaseNotes, post = fetch, pause = s
       return null;
     }
   }));
+
+  if (mode === 'novedades') {
+    if (!tags.length) return send(remaining < 0 ? fallback : overview);
+    const link = `${repo}/blob/main/NOVEDADES.md`;
+    let rows;
+    try {
+      rows = verifiedEntries(env, config.patch_repos);
+    } catch {
+      console.warn('::warning::Novedades unavailable for Telegram.');
+      return send(overview.length + link.length + 2 <= TELEGRAM_LIMIT ? `${overview}\n\n${link}` : fallback);
+    }
+    const details = rows.map((row, i) => [releaseHeaders[i], ...summaryLines(row).map(s => `• ${s}`)].join('\n'));
+    let sent = false;
+    for (const part of splitChangelog(`Novedades · ${link}\n\n`, [summary, ...details].join('\n\n'))) {
+      if (sent) await pause(3100);
+      await send(part);
+      sent = true;
+    }
+    return;
+  }
 
   if (mode === 'full') {
     await send(remaining < 0 ? fallback : overview);

@@ -98,7 +98,12 @@ describe('validateConfig — happy path', () => {
     ).toEqual([]);
   });
 
-  test.each(['summary', 'full'])('accepts telegram_changelog = %s without warnings for the field', (mode) => {
+  test('accepts only repo as an explicit changelog scope', () => {
+    expect(validateConfig(validConfig({ changelog_scope: 'repo' }))).toEqual([]);
+    expect(hasError(validateConfig(validConfig({ changelog_scope: 'all' })), 'changelog_scope')).toBe(true);
+  });
+
+  test.each(['summary', 'full', 'novedades'])('accepts telegram_changelog = %s without warnings for the field', (mode) => {
     expect(validateConfig({ ...validConfig(), telegram_changelog: mode })
       .filter(({ message }) => message.includes('telegram_changelog'))).toEqual([]);
   });

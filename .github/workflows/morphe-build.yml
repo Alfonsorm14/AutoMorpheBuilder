@@ -53,6 +53,7 @@ jobs:
       cli-repo: ${{ steps.check.outputs.cli-repo }}
       mpp-digests: ${{ steps.tools.outputs.mpp-digests }}
       skip-list: ${{ steps.filter.outputs.skip-list }}
+      previous-patches: ${{ steps.previous.outputs.previous }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -175,6 +176,12 @@ jobs:
           FORCE_BUILD: ${{ github.event_name == 'workflow_dispatch' && inputs.force }}
           ONLY_APPS: ${{ github.event_name == 'workflow_dispatch' && inputs.apps || '' }}
         run: bash .github/scripts/pipeline/check_existing_releases.sh
+
+      - name: Remember last published patch version per app
+        id: previous
+        if: steps.filter.outputs.should-build == 'true'
+        continue-on-error: true
+        run: node .github/scripts/novedades.js snapshot
 
       - name: Cache Playwright browsers
         if: steps.filter.outputs.should-build == 'true'
@@ -539,7 +546,10 @@ jobs:
           exit 1
 
       - name: Collect patch changelog for ${{ matrix.name }}
+        continue-on-error: true
+        timeout-minutes: 3
         env:
+          PREVIOUS_PATCHES: ${{ needs.check-versions.outputs.previous-patches }}
           APP_ID: ${{ matrix.appId }}
           PATCH_REPO: ${{ matrix.patchRepo }}
           PATCH_TAG: ${{ matrix.patchTag }}
@@ -677,8 +687,83 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash .github/scripts/pipeline/delete_run_artifacts.sh
 
+  novedades:
+    needs: [check-versions, create-release]
+    # Also rotate the archive on an idle daily run.
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      (needs.create-release.outputs.published-tags != '' || needs.check-versions.result == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    permissions:
+      contents: read
+    outputs:
+      result: ${{ steps.summary.outputs.result }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Collect exact upstream notes for published apps
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+          MATRIX: ${{ needs.check-versions.outputs.matrix-include }}
+          PREVIOUS_PATCHES: ${{ needs.check-versions.outputs.previous-patches }}
+          PUBLISHED_TAGS: ${{ needs.create-release.outputs.published-tags }}
+        run: node .github/scripts/novedades.js collect "$RUNNER_TEMP/notes.json"
+      - name: Summarize notes in Spanish
+        id: summary
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          NOVEDADES_MODEL: ${{ vars.NOVEDADES_MODEL }}
+        run: node .github/scripts/novedades-summary.js "$RUNNER_TEMP/notes.json"
+
+  write-novedades:
+    needs: [check-versions, create-release, novedades]
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' && needs.novedades.outputs.result != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    concurrency:
+      group: morphe-writes-to-main
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Validate summaries and update the two history files
+        id: commit
+        env:
+          NOVEDADES_RESULT: ${{ needs.novedades.outputs.result }}
+          MATRIX: ${{ needs.check-versions.outputs.matrix-include }}
+          PREVIOUS_PATCHES: ${{ needs.check-versions.outputs.previous-patches }}
+          PUBLISHED_TAGS: ${{ needs.create-release.outputs.published-tags }}
+        run: |
+          set -euo pipefail
+          node .github/scripts/novedades.js write
+          git add -- NOVEDADES.md docs/novedades-archivo.md
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name="GitHub Actions" -c user.email="actions@github.com" \
+            commit --only -m "docs: actualizar novedades" -- NOVEDADES.md docs/novedades-archivo.md
+          echo 'changed=true' >> "$GITHUB_OUTPUT"
+      - name: Push only the validated commit without rebasing
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+            push origin HEAD:refs/heads/main || {
+              echo "::warning::Could not publish novedades. Check main for concurrent changes."
+              exit 1
+            }
+
   notify-telegram:
-    needs: [check-versions, report-compat-failures, build, create-release]
+    needs: [check-versions, report-compat-failures, build, create-release, novedades, write-novedades]
     if: |
       !cancelled() && (
         needs.check-versions.outputs.should-build == 'true' ||
@@ -703,6 +788,8 @@ jobs:
           COMPAT_RESULT: ${{ needs.report-compat-failures.result }}
           BUILD_RESULT: ${{ needs.build.result }}
           PUBLISH_RESULT: ${{ needs.create-release.result }}
+          NOVEDADES_RESULT: ${{ needs.novedades.outputs.result }}
+          PREVIOUS_PATCHES: ${{ needs.check-versions.outputs.previous-patches }}
           MATRIX: ${{ needs.check-versions.outputs.matrix-include }}
           PUBLISHED_TAGS: ${{ needs.create-release.outputs.published-tags }}
         run: node .github/scripts/telegram-digest.js

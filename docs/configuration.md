@@ -58,9 +58,17 @@ Apps with `pin_version` set **also** skip URL updates — the cached URL would n
 
 ## `telegram_changelog`
 
-Optional string. `"summary"` sends one run overview with app-specific previews and is the fallback when the setting is omitted. `"full"` sends the overview followed by the complete per-app changelogs from the published release notes, split into messages of up to 4,096 characters. The checked-in `config.json` selects `"full"`.
+Optional string. `"summary"` sends one overview with app-specific previews and is the default when omitted. `"full"` follows the overview with full published changelogs. The checked-in `"novedades"` sends the Spanish summaries for this run with a link to [NOVEDADES.md](../NOVEDADES.md). Messages are split at 4,096 characters. Failure reports still identify each failed stage and unpublished app.
 
-This setting only changes notification format. Both modes require the two [Telegram Actions secrets](release-process.md#optional-telegram-notifications). Changing only this setting does not invalidate existing APKs or send notifications for old releases.
+All modes require the two [Telegram Actions secrets](release-process.md#optional-telegram-notifications). This setting only changes notifications. The history runs independently of Telegram.
+
+### Spanish summaries
+
+Set the optional Actions secret `OPENAI_API_KEY` to send the app name and filtered upstream patch notes with their tags to OpenAI. The Actions variable `NOVEDADES_MODEL` defaults to `gpt-4o-mini`. The model must support structured JSON output. Each summary contains 3–6 single-sentence changes and up to 3 fixes with references to source lines. Settings retain their original names. If there are fewer than three source lines, the key is missing, a request fails or the result fails validation, the first available lines are marked «(sin traducir)». Empty ranges are identified explicitly.
+
+### `changelog_scope` (optional per app)
+
+Set `"changelog_scope": "repo"` on a `patch_repos` entry only if the entire upstream repository covers that app. HushFacebook, HushFeed and HushGram use this setting. Omit the field for shared sources to retain the app filter. The scope never extends to extra bundles. Both modes fall back to the matching section of `CHANGELOG.md` at the exact tag.
 
 ## `patch_repos`
 

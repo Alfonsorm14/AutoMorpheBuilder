@@ -51,6 +51,7 @@ Repo → Settings → Secrets and variables → Actions.
 | `KEY_PASSWORD` | no | Only if the key entry password differs from `KEYSTORE_PASSWORD`. Set for keystores where the store and key passwords were generated separately. |
 | `APKMIRROR_API_USER` | no | Enables the optional APKMirror-API provider; browser fallback remains available. Set as a repository secret: the `build` job does not use the `signing` environment |
 | `APKMIRROR_API_PASS` | no | APKMirror-API password |
+| `OPENAI_API_KEY` | no | Spanish [release summaries](docs/configuration.md#spanish-summaries). Set the Actions variable `NOVEDADES_MODEL` to override `gpt-4o-mini`. |
 | `TELEGRAM_BOT_TOKEN` | no | Bot token for [optional Telegram notifications](docs/release-process.md#optional-telegram-notifications) |
 | `TELEGRAM_CHAT_ID` | no | Numeric destination chat ID; notifications require both Telegram secrets |
 
