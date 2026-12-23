@@ -48,3 +48,40 @@
 ### [Gboard 18.8.3 · v5.1.0 → v5.1.1](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/gboard-v18.8.3.1022711984-release-arm64-v8a-v5.1.1)
 
 - Arreglo · La sugerencia del portapapeles vuelve a salir sobre el teclado tras importar una copia de datos.
+
+### [Audible 26.41.07 · fyfix-patches v1.30.0 → v1.30.0](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/audible-v26.41.07-v1.30.0)
+
+- Sin cambios en la versión de los parches.
+
+### [Brave 1.92.140 · morphe-patches v1.8.1 → v1.8.1](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/brave-v1.92.140-v1.8.1)
+
+- Sin cambios en la versión de los parches.
+
+### [Instagram 459.0.0.47.68 · HushGram v0.0.26 → v0.0.26](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/instagram-v459.0.0.47.68-v0.0.26)
+
+- Sin cambios en la versión de los parches.
+
+### [TikTok 48.3.3 · HushFeed v0.89.0 → v0.90.0](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/tiktok-v48.3.3-v0.90.0)
+
+- El menú al mantener pulsada la pestaña Home puede mostrar una fila Create que abre la cámara de TikTok, seleccionable en «In the Home menu».
+- El menú al mantener pulsada la pestaña Home puede mostrar una fila Refresh For You que carga un feed nuevo desde arriba, seleccionable en «In the Home menu».
+- Se añade la opción «How long the For You list is kept» para conservar la lista 6, 12 o 24 horas, 2 días o 3 días, donde antes siempre eran 2 días.
+- Se añade el interruptor «Hide search words in captions» en la página Feed screen, que deja como texto plano las palabras subrayadas con puntos que abren una búsqueda al tocarlas.
+- Se añade el interruptor «Hide hashtags in captions» en la página Feed screen para videos y publicaciones de fotos, sin dejar hueco en el texto y ocupando nada una descripción con solo hashtags.
+- Arreglo · Se corrige que al abrir los comentarios con «See-through bottom bar» activado el video podía quedar pequeño y medio oculto detrás de ellos, y con una altura más corta de «Comment sheet height» un video ancho conserva ahora ambos lados visibles.
+- Arreglo · Se corrige que «Move video buttons to the bottom» no mantuviera los botones entre la fila de búsqueda y la barra inferior desde el segundo video con una barra translúcida o flotante.
+- Arreglo · Se corrige que «Keep the For You list after a restart» no volviera al video que dejaste al deslizar TikTok fuera de Recientes, porque se ponían delante los videos no vistos.
+
+### [Truecaller 26.10.6 · morphe-patches v1.8.1 → v1.8.1](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/truecaller-v26.10.6-v1.8.1)
+
+- Sin cambios en la versión de los parches.
+
+### [YouTube 21.35.448 · Morphe v2.8.0-dev.1 → v2.8.0-dev.3](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/youtube-v21.35.448-v2.8.0-dev.3)
+
+- Se añade la opción de ocultar el borde luminoso de los botones de control del reproductor Glass.
+- Se pueden eliminar todos los marcadores de un vídeo manteniendo pulsado.
+- Se añade una opción para mover «You» a la barra de herramientas.
+- Se añade el ajuste «Restore old YouTube font».
+- Arreglo · Se corrige el funcionamiento de «Shorts ambient mode» con vídeos que no son tan altos como la pantalla.
+- Arreglo · Se corrige el botón de descarga de un vídeo, que solo ofrecía hasta 1080p incluso con «Force 4K download availability».
+- Arreglo · Se corrigen los menús y distintivos de vídeo en el feed que usaban un vídeo incorrecto o ninguno con miniaturas localizadas.
