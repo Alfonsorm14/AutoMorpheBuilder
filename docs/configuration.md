@@ -64,7 +64,7 @@ All modes require the two [Telegram Actions secrets](release-process.md#optional
 
 ### Spanish summaries
 
-Set the optional Actions secret `OPENAI_API_KEY` to send the app name and filtered upstream patch notes with their tags to OpenAI. The Actions variable `NOVEDADES_MODEL` defaults to `gpt-4o-mini`. The model must support structured JSON output.
+Set the optional Actions secret `DEEPSEEK_API_KEY` to send the app name and filtered upstream patch notes with their tags to DeepSeek. The Actions variable `NOVEDADES_MODEL` defaults to `deepseek-flash`. The model must support [DeepSeek JSON Output](https://api-docs.deepseek.com/guides/json_mode/). The request disables [thinking mode](https://api-docs.deepseek.com/guides/thinking_mode/).
 
 Summaries can use a single source note and contain at least one sentence total, with up to 6 new features and 3 fixes. Each sentence references its source line and preserves the original setting names. Invalid sentences are dropped individually. If a request fails or produces no valid sentences, the workflow tries once more. If both attempts fail or the key is missing, the first available lines are marked «(sin traducir)». Empty ranges are identified explicitly.
 

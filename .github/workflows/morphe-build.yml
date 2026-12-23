@@ -694,7 +694,8 @@ jobs:
       !cancelled() && github.ref == 'refs/heads/main' &&
       (needs.create-release.outputs.published-tags != '' || needs.check-versions.result == 'success')
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Allow for checkout, upstream notes and 20 sequential requests of up to 30s.
+    timeout-minutes: 25
     continue-on-error: true
     permissions:
       contents: read
@@ -705,6 +706,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Collect exact upstream notes for published apps
+        timeout-minutes: 10
         env:
           GH_TOKEN: ${{ github.token }}
           GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
@@ -714,8 +716,9 @@ jobs:
         run: node .github/scripts/novedades.js collect "$RUNNER_TEMP/notes.json"
       - name: Summarize notes in Spanish
         id: summary
+        timeout-minutes: 12
         env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           NOVEDADES_MODEL: ${{ vars.NOVEDADES_MODEL }}
         run: node .github/scripts/novedades-summary.js "$RUNNER_TEMP/notes.json"
 
