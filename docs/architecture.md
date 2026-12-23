@@ -52,7 +52,9 @@ flowchart TD
     D1 --> DS[Install build-tools, align, sign and verify<br/>sign_apks.sh]
     DS --> D2[Publish per-app releases<br/>create_release.sh<br/>tag = name-v apk -v patches]
     D2 --> D3[Prune old releases per app<br/>prune_old_releases.sh<br/>keep KEEP_COUNT = 2 by default]
-    D3 --> T[notify-telegram job<br/>read-only; optional]
+    D3 --> N[novedades<br/>read notes and summarize]
+    N --> W[write-novedades<br/>validate and rotate history]
+    W --> T[notify-telegram job<br/>read-only, optional]
 
     style B6 stroke-dasharray: 4 4
     style C4 stroke-dasharray: 4 4
@@ -139,9 +141,15 @@ Depends on `check-versions` and `build`; publishes successful matrix artifacts e
 | Publish per-app releases | `create_release.sh` creates or updates one GitHub Release per app, tag `<name>-v<base-version>-<patches-version>`, containing that app's APK, `SHA256SUMS` and `build-inputs.json`. |
 | Prune old releases | `prune_old_releases.sh` caps each app's release history at `KEEP_COUNT` (default `2`) by `gh release delete --cleanup-tag` on the oldest beyond the window. Failures on a single tag (race / already gone) are warnings only. |
 
+### `novedades` and `write-novedades`
+
+Before publication, `check-versions` snapshots the last completed release per app. After publication on `main`, the read-only `novedades` job intersects the build plan with the tags recorded after successful uploads. Only the Yeta summary step receives `DEEPSEEK_API_KEY`. The optional `NOVEDADES_MODEL` selects the model. Upstream notes are untrusted JSON data and never enter a shell command.
+
+The separate writer checks the source SHA, published tags, planned app and bundle versions, and summary structure. It derives links locally and can commit only `NOVEDADES.md` and `docs/novedades-archivo.md`. The `morphe-writes-to-main` group serializes this push with the other writers. Only the push step receives a Git credential, and a concurrent branch advance prevents the push. Idle runs can still rotate the archive. History failures are non-blocking.
+
 ### `notify-telegram`
 
-Runs after version checks, compatibility reporting, builds, and release publishing finish or are skipped. It uses exact published tags from `create-release` to read app-specific notes and compares the build plan to what published. `config.json` selects a single overview or an overview followed by full per-app changelogs. The credentials are scoped to the sending step; this job cannot publish or change releases. See [Telegram setup](release-process.md#optional-telegram-notifications).
+Runs after publication and history jobs finish or are skipped. It compares planned and published apps. `config.json` selects previews, full per-app changelogs or the validated Spanish summaries. Credentials are scoped to the sending step. See [Telegram setup](release-process.md#optional-telegram-notifications).
 
 ## Source layout
 

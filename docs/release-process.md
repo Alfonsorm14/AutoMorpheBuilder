@@ -42,7 +42,9 @@ The `-v` infix in the APK filename is **required** — Obtainium filters use `^y
 
 Each app gets its own GitHub Release and tag, containing that app's patched APK, `SHA256SUMS` and `build-inputs.json`. `create_release.sh` iterates over the downloaded artifacts; there is no combined multi-app release. Failed apps are not published as successful builds, while successful matrix entries can still publish.
 
-Each published release includes a **Patch changelog**. It links to the exact upstream patch bundle tags and includes only entries labeled for that app, including entries explicitly shared with it. Unlabeled changes are omitted unless they appear under that app's heading. Missing notes or unmatched entries are reported without blocking publication. This is the upstream bundle's changelog for the app, not a diff against the previous APK or a list of changes to enabled patches only. An extra bundle is included only when its exact tag was resolved before the build.
+The **Patch changelog** lists changes after the last published patch version through the built tag, newest first. Stable apps skip preview tags. For first builds and for release notes on same-tag rebuilds, only the built tag is used. Each extra bundle uses its own resolved tag. Shared sources require matching app labels or headings. Dedicated sources with `changelog_scope` set to `repo` include all change bullets. Missing notes fall back to the exact tagged changelog section. The 24 KiB release excerpt can be shorter than the input used for summaries. Bundle notes can describe patches that are disabled in this fork.
+
+On `main`, [Novedades](../NOVEDADES.md) records each published tag once, including successful apps from a partial build. Entries are grouped by UTC date. After 90 days they move to the [archive](novedades-archivo.md) on the next run. Old release links can expire when pruning removes a release. Missing notes and translation errors do not block publication.
 
 ## Optional Telegram notifications
 
@@ -52,6 +54,7 @@ The **Send Telegram run digest** step runs after build and publishing finish. It
 
 Set [`telegram_changelog`](configuration.md#telegram_changelog) in `config.json`:
 
+- `"novedades"` sends the published summaries and a link to the history. Without valid summary data the release overview still goes out. Runs with only failures keep the existing failure message.
 - `"summary"` (also used when the setting is omitted): one overview with the run link, published releases, and app-specific previews that fit in a single message.
 - `"full"`: the overview first, then the complete **Patch changelog** section from each published release. Long sections are split into messages of at most 4,096 characters, with the release link repeated in each part. Messages are sent in order with a short interval between sends. A run with no published releases sends only the failure overview.
 

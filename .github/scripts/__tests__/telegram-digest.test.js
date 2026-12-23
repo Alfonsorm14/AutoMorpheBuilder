@@ -88,6 +88,34 @@ describe('configured Telegram mode', () => {
 
   afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
 
+  test('novedades sends a release with a single fix and keeps partial failure details', async () => {
+    fs.writeFileSync(configFile, JSON.stringify({
+      telegram_changelog: 'novedades', patch_repos: { id: { name: 'youtube', repo: 'test/repo' } },
+    }));
+    const tag = 'youtube-v1-v2';
+    const summary = { original: false, novedades: [], arreglos: ['Vuelve el historial.'] };
+    const { promise, post } = run({
+      CONFIG_FILE: configFile, GITHUB_SHA: 'source', PUBLISHED_TAGS: JSON.stringify([tag]), BUILD_RESULT: 'failure',
+      MATRIX: JSON.stringify([{ name: 'youtube', appId: 'id', patchRepo: 'test/repo', patchTag: 'v2' }, { name: 'reddit' }]),
+      NOVEDADES_RESULT: JSON.stringify({ sha: 'source', entries: [{ tag, summary }] }),
+    });
+    await promise;
+    expect(payload(post).text).toContain('Not published: reddit');
+    expect(payload(post).text).toContain('Build: failure');
+    expect(payload(post).text).toContain('Arreglo · Vuelve el historial.');
+    expect(payload(post).text).toContain('https://github.com/owner/builder/blob/main/NOVEDADES.md');
+    expect(payload(post).parse_mode).toBeUndefined();
+  });
+
+  test('novedades leaves a failure-only notification unchanged', async () => {
+    fs.writeFileSync(configFile, '{"telegram_changelog":"novedades"}');
+    const failure = { PUBLISHED_TAGS: '[]', BUILD_RESULT: 'failure' };
+    const original = run(failure);
+    const updated = run({ ...failure, CONFIG_FILE: configFile });
+    await Promise.all([original.promise, updated.promise]);
+    expect(payload(updated.post)).toEqual(payload(original.post));
+  });
+
   test('full mode sends the overview first and every line of each app section in order', async () => {
     fs.writeFileSync(configFile, '{"telegram_changelog":"full"}');
     const section = `**[owner/patches v2](https://example.com/v2)**\n\n- ${'a'.repeat(100)}\n- ${'😀a'.repeat(3200)}\n- Final change`;

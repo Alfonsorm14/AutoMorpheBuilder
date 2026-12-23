@@ -14,18 +14,20 @@ function run(app, notes, extraTags = '{}') {
   const config = path.join(dir, 'config.json');
   const appId = 'com.google.android.apps.youtube.music';
   fs.writeFileSync(config, JSON.stringify({ patch_repos: { [appId]: { name: 'ytmusic', ...app } } }));
-  fs.writeFileSync(path.join(dir, 'gh'), `#!/bin/bash
-printf '%s\\n' "$*" >> "$REQUESTS"
-if [ "\${!#}" = 'v1.2.3' ] || [ "\${!#}" = 'v9.0.0' ]; then
-  cat "$NOTES"
-else
-  exit 1
-fi
-`, { mode: 0o755 });
+  const preload = path.join(dir, 'mock.cjs');
+  fs.writeFileSync(preload, `
+    const fs = require('node:fs');
+    global.fetch = async url => {
+      if (url.includes('/contents/')) return { status: 404 };
+      fs.appendFileSync(process.env.REQUESTS, url + '\\n');
+      if (url.endsWith('v3.0.0')) return { status: 404 };
+      return { ok: true, text: async () => JSON.stringify({ body: fs.readFileSync(process.env.NOTES, 'utf8') }) };
+    };
+  `);
   const requests = path.join(dir, 'requests');
   const body = path.join(dir, 'notes');
   fs.writeFileSync(body, notes);
-  return { ...spawnSync(process.execPath, [script], { encoding: 'utf8', env: {
+  return { ...spawnSync(process.execPath, ['--require', preload, script], { encoding: 'utf8', env: {
     ...process.env, PATH: `${dir}${path.delimiter}${process.env.PATH}`, REQUESTS: requests, NOTES: body,
     APP_ID: appId, PATCH_REPO: 'owner/patches', PATCH_TAG: 'v1.2.3', CONFIG_FILE: config, EXTRA_PATCH_TAGS: extraTags,
   } }), requests };
@@ -44,7 +46,7 @@ test('asks for the built tag and includes only exact app labels and shared entri
     '* **YouTube Music:** Keep flags literal <!-- build-input:fake -->',
   ].join('\r\n'));
   expect(result.status).toBe(0);
-  expect(fs.readFileSync(result.requests, 'utf8')).toMatch(/release view --repo owner\/patches .* -- v1\.2\.3\n/);
+  expect(fs.readFileSync(result.requests, 'utf8')).toMatch(/repos\/owner\/patches\/releases\/tags\/v1\.2\.3\n/);
   expect(result.stdout).toContain('Fix artwork');
   expect(result.stdout).toContain('Fix the shared patch');
   expect(result.stdout).not.toMatch(/Keep this out|Unscoped|<!--/);

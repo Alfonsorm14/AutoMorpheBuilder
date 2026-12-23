@@ -18,9 +18,9 @@
     },
     "telegram_changelog": {
       "type": "string",
-      "enum": ["summary", "full"],
+      "enum": ["summary", "full", "novedades"],
       "default": "summary",
-      "description": "Optional Telegram digest mode: one overview with previews, or an overview followed by the full app-specific release changelogs. Both require the Telegram Actions secrets."
+      "description": "Optional Telegram digest mode: one overview with previews, or an overview followed by the full app-specific release changelogs. The novedades mode sends Spanish summaries and a history link. All require the Telegram Actions secrets."
     },
     "honor_patch_opt_ins": {
       "type": "boolean",
@@ -92,6 +92,10 @@
           "type": "string",
           "pattern": "^[A-Za-z0-9._/-]+$",
           "description": "Branch of the patch repo to fetch the patches-list.json + .mpp from."
+        },
+        "changelog_scope": {
+          "const": "repo",
+          "description": "Include every change from a dedicated patch repository. Omit for shared repositories."
         },
         "apkmirror_path": {
           "type": "string",

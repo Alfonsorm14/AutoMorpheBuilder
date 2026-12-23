@@ -58,9 +58,21 @@ Apps with `pin_version` set **also** skip URL updates — the cached URL would n
 
 ## `telegram_changelog`
 
-Optional string. `"summary"` sends one run overview with app-specific previews and is the fallback when the setting is omitted. `"full"` sends the overview followed by the complete per-app changelogs from the published release notes, split into messages of up to 4,096 characters. The checked-in `config.json` selects `"full"`.
+Optional string. `"summary"` sends one overview with app-specific previews and is the default when omitted. `"full"` follows the overview with full published changelogs. The checked-in `"novedades"` sends the Spanish summaries for this run with a link to [NOVEDADES.md](../NOVEDADES.md). Messages are split at 4,096 characters. Failure reports still identify each failed stage and unpublished app.
 
-This setting only changes notification format. Both modes require the two [Telegram Actions secrets](release-process.md#optional-telegram-notifications). Changing only this setting does not invalidate existing APKs or send notifications for old releases.
+All modes require the two [Telegram Actions secrets](release-process.md#optional-telegram-notifications). This setting only changes notifications. The history runs independently of Telegram.
+
+### Spanish summaries
+
+The optional Actions secret `DEEPSEEK_API_KEY` takes a Yeta API key. The summary step sends the app name and filtered upstream notes with their tags to `https://platform.yeta.ai/v1/chat/completions`. The Actions variable `NOVEDADES_MODEL` defaults to `deepseek-v4.1-flash`. The request uses `reasoning_effort: "none"`, `max_tokens: 4096` and `response_format: {"type":"json_object"}`.
+
+Summaries can use a single source note and contain at least one sentence total, with up to 6 new features and 3 fixes. Each sentence references its source line and preserves the original setting names. Invalid sentences are dropped individually. If a request fails or produces no valid sentences, the workflow tries once more. If both attempts fail or the key is missing, the first available lines are marked «(sin traducir)». Empty ranges are identified explicitly.
+
+Fixes are phrased as resolved. When the source says a feature is off by default, the summary adds «(desactivado de serie)» if needed and validates the resulting sentence. Failed requests log the app and the HTTP status or a bounded reason. The key and response stay out of the log.
+
+### `changelog_scope` (optional per app)
+
+Set `"changelog_scope": "repo"` on a `patch_repos` entry only if the entire upstream repository covers that app. HushFacebook, HushFeed and HushGram use this setting. Omit the field for shared sources to retain the app filter. The scope never extends to extra bundles. Both modes fall back to the matching section of `CHANGELOG.md` at the exact tag.
 
 ## `patch_repos`
 

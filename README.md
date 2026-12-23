@@ -14,7 +14,9 @@ GitHub Actions pipeline that builds patched Android APKs with [Morphe patches](h
 
 Forking for personal use is encouraged. To add or remove an app, edit `config.json` `patch_repos` — no workflow changes needed.
 
-[Optional Telegram notifications](docs/release-process.md#optional-telegram-notifications) can send one run overview with previews or follow it with the full app-specific release changelogs.
+**[Novedades en español](NOVEDADES.md)** · [Archivo](docs/novedades-archivo.md)
+
+[Optional Telegram notifications](docs/release-process.md#optional-telegram-notifications) can send Spanish summaries, short previews or full app-specific changelogs.
 
 ## Browser configuration UI
 

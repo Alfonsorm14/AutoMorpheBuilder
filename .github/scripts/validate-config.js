@@ -69,6 +69,7 @@ const KNOWN_APP_KEYS = new Set([
   'pin_patch_tag',
   'min_sdk',
   'display_name',
+  'changelog_scope',
   'output_package',
   'extra_patches',
   'patch_options',
@@ -179,8 +180,8 @@ function validateConfig(config) {
     });
   }
 
-  if ('telegram_changelog' in config && !['summary', 'full'].includes(config.telegram_changelog)) {
-    issues.push({ level: 'error', appId: null, message: 'telegram_changelog must be "summary" or "full".' });
+  if ('telegram_changelog' in config && !['summary', 'full', 'novedades'].includes(config.telegram_changelog)) {
+    issues.push({ level: 'error', appId: null, message: 'telegram_changelog must be "summary", "full" or "novedades".' });
   }
 
   if ('honor_patch_opt_ins' in config && typeof config.honor_patch_opt_ins !== 'boolean') {
@@ -278,6 +279,10 @@ function validateConfig(config) {
             `Did you mean one of: ${[...KNOWN_APP_KEYS].join(', ')}?`,
         });
       }
+    }
+
+    if ('changelog_scope' in entry && entry.changelog_scope !== 'repo') {
+      issues.push({ level: 'error', appId, message: 'changelog_scope must be "repo" or omitted.' });
     }
 
     // name
