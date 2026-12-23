@@ -61,7 +61,7 @@ function verifiedEntries(env, apps) {
 }
 
 function summaryLines({ summary, before, patch }) {
-  if (!summary.novedades.length) return [before === patch ? 'Sin cambios en la versión de los parches.'
+  if (!summary.novedades.length && !summary.arreglos.length) return [before === patch ? 'Sin cambios en la versión de los parches.'
     : 'Sin notas específicas disponibles para esta versión.'];
   return [...summary.novedades.map(text => summary.original ? `(sin traducir) ${text}` : text),
     ...summary.arreglos.map(text => `Arreglo · ${text}`)];

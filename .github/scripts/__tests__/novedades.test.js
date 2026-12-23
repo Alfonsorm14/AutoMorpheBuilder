@@ -97,6 +97,18 @@ test('sends data separately and accepts validated JSON with references to input 
   expect(body.response_format.json_schema.strict).toBe(true);
 });
 
+test.each([1, 2])('translates %i source notes even when the summary only contains a fix', async count => {
+  const arreglos = ['Vuelve la sugerencia del portapapeles.'];
+  const source = [{ tag: 'v5.1.1', text: 'Fix missing clipboard suggestion.' }, notes[1]].slice(0, count);
+  const post = mockPost(JSON.stringify({ novedades: [], arreglos: [{ texto: arreglos[0], fuente: 0 }] }));
+  expect(await summarize('Gboard', source, env, post)).toEqual({ original: false, novedades: [], arreglos });
+  expect(post).toHaveBeenCalledTimes(1);
+  const properties = JSON.parse(post.mock.calls[0][1].body).response_format.json_schema.schema.properties;
+  expect(properties.novedades.maxItems).toBe(6);
+  expect(properties.novedades.minItems ?? 0).toBe(0);
+  expect(properties.arreglos.maxItems).toBe(3);
+});
+
 test('no key, invalid JSON or transport errors keep sanitized original lines', async () => {
   const post = mockPost('oops');
   const raw = await summarize('App', notes, {}, post);
@@ -104,15 +116,49 @@ test('no key, invalid JSON or transport errors keep sanitized original lines', a
   expect(raw.original).toBe(true);
   expect(raw.novedades.join(' ')).not.toContain('<b>');
   expect(await summarize('App', notes, { ...env, NOVEDADES_MODEL: 'custom' }, post)).toEqual(raw);
+  expect(post).toHaveBeenCalledTimes(2);
   expect(JSON.parse(post.mock.calls[0][1].body).model).toBe('custom');
   expect(await summarize('App', notes, env, async () => { throw Error(); })).toEqual(raw);
 });
 
-test.each([{ fuente: 99 }, { fuente: 1 }, { texto: '«Inventado» está desactivado de serie.' },
+test.each([{ fuente: 99 }, { texto: '«Inventado» está desactivado de serie.' },
   { texto: 'Sin indicar el estado.' }, { texto: '<b>desactivado de serie</b>' },
-  { texto: 'Desactivado de serie #12' }, { texto: 'Desactivado de serie aabbcc9' }])('rejects invalid Spanish item %j', change => {
-  const novedades = [{ ...reply.novedades[0], ...change }, ...reply.novedades.slice(1)];
-  expect(() => validateReply({ ...reply, novedades }, notes)).toThrow();
+  { texto: 'Desactivado de serie #12' }, { texto: 'Desactivado de serie aabbcc9' }])('drops only the invalid Spanish item %j', async change => {
+  const [first, second, third] = reply.novedades;
+  const post = mockPost(JSON.stringify({ novedades: [{ ...first, ...change }, second], arreglos: [third] }));
+  expect(await summarize('App', notes, env, post)).toEqual({
+    original: false, novedades: [second.texto], arreglos: [third.texto],
+  });
+  expect(post).toHaveBeenCalledTimes(1);
+});
+
+test('only accepted lines reserve a source and duplicate lines are dropped across arrays', () => {
+  const [first, second] = reply.novedades;
+  expect(validateReply({
+    novedades: [null, { ...first, texto: '<b>HTML</b>' }, first],
+    arreglos: [{ ...second, texto: first.texto }, second, { ...second, texto: 'Otro texto.' }],
+  }, notes)).toEqual({ original: false, novedades: [first.texto], arreglos: [second.texto] });
+});
+
+test('retries once when every line is rejected and accepts a valid fix from the second response', async () => {
+  const first = mockPost(JSON.stringify({ novedades: [], arreglos: [{ texto: '<b>HTML</b>', fuente: 1 }] }));
+  const fixed = reply.novedades[1];
+  const post = mockPost(JSON.stringify({ novedades: [], arreglos: [fixed] })).mockImplementationOnce(first);
+  const warn = jest.fn();
+  expect(await summarize('App', notes, env, post, warn)).toEqual({
+    original: false, novedades: [], arreglos: [fixed.texto],
+  });
+  expect(post).toHaveBeenCalledTimes(2);
+  expect(warn).not.toHaveBeenCalled();
+});
+
+test('two responses without valid lines fall back to original notes marked as untranslated', async () => {
+  const post = mockPost(JSON.stringify({ novedades: [], arreglos: [{ texto: 'Sin indicar el estado.', fuente: 0 }] }));
+  const warn = jest.fn();
+  const original = await summarize('App', notes.slice(0, 1), env, post, warn);
+  expect(original).toEqual({ original: true, novedades: [notes[0].text], arreglos: [] });
+  expect(post).toHaveBeenCalledTimes(2);
+  expect(warn).toHaveBeenCalledTimes(1);
 });
 
 test('the writer cannot accept extra fixes or fabricated fields', () => {
@@ -157,9 +203,18 @@ test('write validation binds summaries to the commit and the actual published su
   for (const bad of [{ ...result, sha: 'old' }, { ...result, entries: [] },
     { ...result, entries: [{ tag: 'reddit-v1-v1', summary }] },
     { ...result, entries: [{ tag, summary: { ...summary, novedades: ['\n## Heading'] } }] },
-    { ...result, entries: [{ tag, summary: { ...summary, original: false } }] }]) {
+    { ...result, entries: [{ tag, summary: { original: false, novedades: [], arreglos: [] } }] },
+    { ...result, entries: [{ tag, summary: { original: false, novedades: [], arreglos: ['<b>HTML</b>'] } }] },
+    { ...result, entries: [{ tag, summary: { original: false, novedades: [], arreglos: ['Uno.', 'Dos.', 'Tres.', 'Cuatro.'] } }] }]) {
     expect(() => verifiedEntries({ ...run, NOVEDADES_RESULT: JSON.stringify(bad) }, { id: app })).toThrow();
   }
+});
+
+test('the writer accepts one validated Spanish fix with no new features', () => {
+  const summary = { original: false, novedades: [], arreglos: ['Vuelve el historial.'] };
+  const rows = verifiedEntries({ ...run, NOVEDADES_RESULT: JSON.stringify({ ...result, entries: [{ tag, summary }] }) }, { id: app });
+  const { current } = history(currentHeader, archiveHeader, rows, 'owner/fork', '2026-01-01');
+  expect(current).toContain('- Arreglo · Vuelve el historial.');
 });
 
 test('keeps distinct releases on one day, orders dates, reruns safely and archives only after 90 days', () => {

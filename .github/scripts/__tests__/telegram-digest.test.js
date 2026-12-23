@@ -88,12 +88,12 @@ describe('configured Telegram mode', () => {
 
   afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
 
-  test('novedades sends only validated published changes and keeps partial failure details', async () => {
+  test('novedades sends a release with a single fix and keeps partial failure details', async () => {
     fs.writeFileSync(configFile, JSON.stringify({
       telegram_changelog: 'novedades', patch_repos: { id: { name: 'youtube', repo: 'test/repo' } },
     }));
     const tag = 'youtube-v1-v2';
-    const summary = { original: false, novedades: ['Uno.', 'Dos.', 'Tres.'], arreglos: ['Vuelve el historial.'] };
+    const summary = { original: false, novedades: [], arreglos: ['Vuelve el historial.'] };
     const { promise, post } = run({
       CONFIG_FILE: configFile, GITHUB_SHA: 'source', PUBLISHED_TAGS: JSON.stringify([tag]), BUILD_RESULT: 'failure',
       MATRIX: JSON.stringify([{ name: 'youtube', appId: 'id', patchRepo: 'test/repo', patchTag: 'v2' }, { name: 'reddit' }]),
@@ -102,7 +102,7 @@ describe('configured Telegram mode', () => {
     await promise;
     expect(payload(post).text).toContain('Not published: reddit');
     expect(payload(post).text).toContain('Build: failure');
-    expect(payload(post).text).toContain('Vuelve el historial.');
+    expect(payload(post).text).toContain('Arreglo · Vuelve el historial.');
     expect(payload(post).text).toContain('https://github.com/owner/builder/blob/main/NOVEDADES.md');
     expect(payload(post).parse_mode).toBeUndefined();
   });
