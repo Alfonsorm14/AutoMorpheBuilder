@@ -2,6 +2,15 @@
 
 [Consultar el archivo de novedades](docs/novedades-archivo.md)
 
+## 24-12-2026
+
+### [YouTube 21.35.448 · Morphe v2.8.0-dev.3 → v2.8.0-dev.4](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/youtube-v21.35.448-v2.8.0-dev.4)
+
+- Se añade una opción para dibujar los botones del reproductor y del minirreproductor con efecto de cristal líquido en lugar del desenfoque.
+- Arreglo · Se corrige el cierre de la app al pulsar un botón del reproductor o del minirreproductor.
+- Arreglo · Se corrige la visualización de los recuentos de visualizaciones en los Shorts de la pestaña Suscripciones y de los canales.
+- Arreglo · Se corrige la reproducción automática del feed al volver a la app con «Disable auto feed refresh» activado.
+
 ## 23-12-2026
 
 ### [Facebook 591.1.0.61.56 · HushFacebook v0.28.0 → v0.29.0](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/facebook-v591.1.0.61.56-v0.29.0)
