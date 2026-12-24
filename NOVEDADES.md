@@ -11,6 +11,13 @@
 - Arreglo · Se corrige la visualización de los recuentos de visualizaciones en los Shorts de la pestaña Suscripciones y de los canales.
 - Arreglo · Se corrige la reproducción automática del feed al volver a la app con «Disable auto feed refresh» activado.
 
+### [YouTube 21.35.448 · Morphe v2.8.0-dev.4 → v2.8.0-dev.5](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/youtube-v21.35.448-v2.8.0-dev.5)
+
+- Se añade «Morphe MicroG stream spoofing» para simular los flujos de vídeo en YouTube y YouTube Music.
+- Arreglo · Se corrige el filtro de canales con IA para que el canal pueda enviarse cuando YouTube no envía datos del vídeo.
+- Arreglo · Se corrige el cuadro de comentarios para que en el modo ambiente siga la luz al abrir los comentarios de una tarjeta del feed.
+- Arreglo · Se corrigen los subtítulos para que no se activen en todos los vídeos tras actualizar.
+
 ## 23-12-2026
 
 ### [Facebook 591.1.0.61.56 · HushFacebook v0.28.0 → v0.29.0](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/facebook-v591.1.0.61.56-v0.29.0)
