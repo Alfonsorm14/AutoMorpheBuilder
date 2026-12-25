@@ -12,6 +12,26 @@
 - Arreglo · Se corrige el problema por el que el tema claro quedaba con fondo rosa si la app se había usado por última vez con el tema oscuro.
 - Arreglo · Se corrige el problema por el que la barra de navegación permanecía oculta después de abrir o cerrar una página.
 
+### [Reddit 2026.40.0 · Morphe v2.7.0 → v2.8.0](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/reddit-v2026.40.0-v2.8.0)
+
+- Se añade la opción de ocultar el botón de menú de las publicaciones en las fuentes.
+- Se añade el token {title} para el título de la publicación en la ubicación de descarga.
+- Se añade el parche para ocultar las publicaciones fijadas.
+- Se añade el parche para ocultar el logotipo de la barra de búsqueda.
+- Se añade el parche para el límite de comunidades visitadas recientemente.
+
+### [YT Music 9.35.54 · Morphe v2.7.0 → v2.8.0](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/ytmusic-v9.35.54-v2.8.0)
+
+- Se añade el parcheo de transmisiones de vídeo de «Morphe MicroG stream spoofing».
+- Se añade la visualización de imágenes de estado animadas de Discord Rich Presence.
+- Se añaden SoundFxEngine, Beat Blast, una capa espacial 8D independiente y la integración con AskMusic en Ask Music.
+- Se permite tocar la notificación de SponsorBlock para deshacer el salto.
+- Se encuentra la letra de NetEase cuando se rechaza el inicio de sesión en las letras de terceros.
+- Se marcan las letras instrumentales y no disponibles en las letras de terceros.
+- Arreglo · Se corrige el fallo de la retransmisión sin anuncios cuando el dispositivo de Cast está en otra subred.
+- Arreglo · Se corrigen los archivos exportados a documentos, que se nombran por el id del vídeo en lugar del título.
+- Arreglo · Se corrige que se guarde en 720p una descarga de 1080p cuando el decodificador AV1 se detiene en 720p.
+
 ## 24-12-2026
 
 ### [YouTube 21.35.448 · Morphe v2.8.0-dev.3 → v2.8.0-dev.4](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/youtube-v21.35.448-v2.8.0-dev.4)
