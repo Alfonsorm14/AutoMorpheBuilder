@@ -2,6 +2,16 @@
 
 [Consultar el archivo de novedades](docs/novedades-archivo.md)
 
+## 25-12-2026
+
+### [YouTube 21.35.448 · Morphe v2.8.0-dev.5 → v2.8.0-dev.7](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/youtube-v21.35.448-v2.8.0-dev.7)
+
+- Se prefieren los subtítulos regionales subidos frente a los subtítulos generados automáticamente.
+- Se muestran imágenes de estado animadas en la presencia enriquecida de Discord.
+- Arreglo · Se corrige el problema por el que los botones de saltar de SponsorBlock aparecían mal colocados la primera vez que se abría la pantalla completa.
+- Arreglo · Se corrige el problema por el que el tema claro quedaba con fondo rosa si la app se había usado por última vez con el tema oscuro.
+- Arreglo · Se corrige el problema por el que la barra de navegación permanecía oculta después de abrir o cerrar una página.
+
 ## 24-12-2026
 
 ### [YouTube 21.35.448 · Morphe v2.8.0-dev.3 → v2.8.0-dev.4](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/youtube-v21.35.448-v2.8.0-dev.4)
