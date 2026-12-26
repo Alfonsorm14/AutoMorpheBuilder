@@ -2,6 +2,36 @@
 
 [Consultar el archivo de novedades](docs/novedades-archivo.md)
 
+## 26-12-2026
+
+### [Gboard 18.8.3.1022711984-release-arm64-v8a · Gboard-patches v5.1.1 → v5.2.0](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/gboard-v18.8.3.1022711984-release-arm64-v8a-v5.2.0)
+
+- Se añade el ajuste «Show All Emoji» para mantener en el panel de emojis los emojis que la fuente del sistema no puede dibujar.
+
+### [Instagram 460.0.0.45.74 · HushGram v0.0.26 → v0.0.27](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/instagram-v460.0.0.45.74-v0.0.27)
+
+- Bajo Stories, los botones de la historia pueden moverse a su menú de tres puntos, con «Mark as seen» primero y «Download» también incluidos.
+- En los menús de tres puntos de Feed y de las historias pueden aparecer «Copy username», «Copy text», «Show the whole story», «Report» y «Mute».
+- Con «Liquid glass» aparecen botones de cristal en la cabecera de Home y en las hojas de compartir y comentarios, que desenfocan el fondo y están desactivados de serie.
+- Aparece «Toasts above the tab bar» en «Tab bar» para mostrar los mensajes breves de HushGram justo encima de la barra de pestañas.
+- En los reels aparece un botón Interested junto a Not interested con el mismo efecto que Interested en el menú del reel.
+- «See-through top bar» también desenfoca suavemente la barra superior de Explore, como ya hace en Activity.
+- Arreglo · Se corrige el pulsado largo de Share en un perfil, que ahora vuelve a enviar la publicación con «Full screen», «Home», «Reels» o «Messages» activado.
+- Arreglo · Se corrige «Mark what you've saved» para que el punto verde aparezca en el icono de descarga del reel en cuanto termina la descarga.
+- Arreglo · Se corrige «Run Reels behind the tab bar» para que funcione también con la barra de pestañas flotante de Instagram y con «Glass tab bar» desactivado.
+
+### [YouTube 21.35.448 · Morphe v2.8.0-dev.7 → v2.9.0-dev.1](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/youtube-v21.35.448-v2.9.0-dev.1)
+
+- Se añade la opción de guardar subtítulos traducidos con los vídeos descargados.
+- Se añade el ajuste «Animate search bar cursor» y se dibujan menos fotogramas al desaparecer el cursor de la barra de búsqueda.
+- Se añade la posibilidad de mostrar texto propio en los filtros del carrusel de comentarios y del menú «You».
+- Se añade una opción para ocultar los iconos superiores de Gemini y de mensaje directo.
+- Se añade un color para los comentarios traducidos.
+- Se añade el parche «Translate comments».
+- Arreglo · Se corrige que la app se congelara durante segundos al volver de una página cuya estantería aún se está maquetando.
+- Arreglo · Se corrige que las tarjetas de vídeos relacionados y con brillo de avatar en modo claro se fundieran con las páginas blancas.
+- Arreglo · Se corrige que el título permaneciera traducido si el servidor lo envía con emojis dañados.
+
 ## 25-12-2026
 
 ### [YouTube 21.35.448 · Morphe v2.8.0-dev.5 → v2.8.0-dev.7](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/youtube-v21.35.448-v2.8.0-dev.7)
