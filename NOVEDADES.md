@@ -16,6 +16,14 @@
 - Arreglo · Se corrige el desenfoque del texto que hay detrás de los menús de glass cuando está activo el modo ambiental mejorado y el desenfoque del sistema está desactivado.
 - Arreglo · Se corrige la falta de efecto glass en la insignia de un Short mientras se reproduce en el feed.
 
+### [YouTube 21.40.166 · Morphe v2.9.0-dev.2 → v2.9.0-dev.3](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/youtube-v21.40.166-v2.9.0-dev.3)
+
+- (sin traducir) YouTube - Voice over translation: Export the Yandex settings
+- (sin traducir) YouTube - Voice over translation: Sign in to Yandex with a token
+- (sin traducir) YouTube - Client side queue: Fall through to stock Previous/Next outside the queue
+- (sin traducir) YouTube: Add experimental support for 21.51.370
+- (sin traducir) YouTube: Add support for 21.40.166
+
 ## 26-12-2026
 
 ### [Gboard 18.8.3.1022711984-release-arm64-v8a · Gboard-patches v5.1.1 → v5.2.0](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/gboard-v18.8.3.1022711984-release-arm64-v8a-v5.2.0)
