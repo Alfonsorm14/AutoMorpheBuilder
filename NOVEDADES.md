@@ -2,6 +2,20 @@
 
 [Consultar el archivo de novedades](docs/novedades-archivo.md)
 
+## 27-12-2026
+
+### [YouTube 21.35.448 · Morphe v2.9.0-dev.1 → v2.9.0-dev.2](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/youtube-v21.35.448-v2.9.0-dev.2)
+
+- Se añade el ajuste «Hide Your videos».
+- Se añade el bloqueo de velocidad 2x al estilo de Instagram Reels en los Shorts.
+- Se añaden voces de Yandex a la traducción por voz.
+- Se añade un parche de calendario de transmisiones en directo.
+- Se añade un parche para descensurar las miniaturas.
+- Se añade el estilo glass y liquid glass a la barra de avisos y al mapa de calor que aparece al buscar.
+- Arreglo · Se corrige la ausencia de insignias en los Shorts o su aparición bajo la miniatura cuando una tarjeta dibuja sus propios textos.
+- Arreglo · Se corrige el desenfoque del texto que hay detrás de los menús de glass cuando está activo el modo ambiental mejorado y el desenfoque del sistema está desactivado.
+- Arreglo · Se corrige la falta de efecto glass en la insignia de un Short mientras se reproduce en el feed.
+
 ## 26-12-2026
 
 ### [Gboard 18.8.3.1022711984-release-arm64-v8a · Gboard-patches v5.1.1 → v5.2.0](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/gboard-v18.8.3.1022711984-release-arm64-v8a-v5.2.0)
