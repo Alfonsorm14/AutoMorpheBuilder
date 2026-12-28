@@ -2,6 +2,19 @@
 
 [Consultar el archivo de novedades](docs/novedades-archivo.md)
 
+## 28-12-2026
+
+### [YouTube 21.40.166 · Morphe v2.9.0-dev.3 → v2.9.0-dev.4](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/youtube-v21.40.166-v2.9.0-dev.4)
+
+- Se añaden ajustes separados de vidrio y vidrio líquido para los botones del reproductor, los botones del minirreproductor, las acciones rápidas, los botones de salto, la superposición de controles de deslizamiento y el mapa de calor.
+- Se añade una opción para mostrar la notificación multimedia solo en segundo plano.
+- SponsorBlock oculta los segmentos con votos negativos.
+- Se añade un ajuste de voz y un interruptor de respaldo de Yandex en la traducción por voz.
+- Se pueden ocultar las filas «Your videos» y «Playables» en la pestaña «You».
+- Arreglo · Se corrige que la tecla de búsqueda del teclado no realizara la búsqueda de comentarios.
+- Arreglo · Se corrige el cierre de la app al tocar una lista mientras se elimina uno de sus detectores táctiles en «Force RenderNext».
+- Arreglo · Se corrige que el menú del reproductor no se pudiera leer completo en pantalla completa con el tema claro en «Glass menus».
+
 ## 27-12-2026
 
 ### [YouTube 21.35.448 · Morphe v2.9.0-dev.1 → v2.9.0-dev.2](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/youtube-v21.35.448-v2.9.0-dev.2)
