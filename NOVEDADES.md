@@ -11,6 +11,18 @@
 - Arreglo · Se corrige el fallo al pulsar rápidamente una expresión larga en la calculadora simple que podía impedir insertar el resultado.
 - Arreglo · Se evita que los resultados de la calculadora se añadan cuando una app rechaza el borrado de texto o cuando cambia el campo de entrada.
 
+### [YouTube 21.40.166 · Morphe v2.9.0-dev.4 → v2.9.0-dev.6](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/youtube-v21.40.166-v2.9.0-dev.6)
+
+- Se pueden mostrar y deshacer los votos de segmentos de SponsorBlock.
+- Se recuerdan las opciones de subtítulos por canal.
+- Se puede dibujar la barra superior de la pantalla de inicio como cristal líquido.
+- Se añade el parche «Glass top bar».
+- Se añade el parche «Shorts duration».
+- Se añade la alineación automática del video a pantalla completa para evitar los recortes de la cámara.
+- Arreglo · Se corrige que la frecuencia de actualización cambie durante la reproducción o permanezca limitada tras haberlo estado.
+- Arreglo · Se reduce la pérdida de calidad al transmitir por conexiones de alta latencia.
+- Arreglo · Se corrige que los botones de control del reproductor muestren el último fotograma del video terminado en lugar de la miniatura del siguiente video del minirreproductor.
+
 ## 28-12-2026
 
 ### [YouTube 21.40.166 · Morphe v2.9.0-dev.3 → v2.9.0-dev.4](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/youtube-v21.40.166-v2.9.0-dev.4)
