@@ -2,6 +2,15 @@
 
 [Consultar el archivo de novedades](docs/novedades-archivo.md)
 
+## 29-12-2026
+
+### [Gboard 18.8.3.1022711984-release-arm64-v8a · Gboard-patches v5.2.0 → v5.3.0](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/gboard-v18.8.3.1022711984-release-arm64-v8a-v5.3.0)
+
+- La calculadora simple admite más expresiones, ofrece mayor precisión e incorpora sugerencias mejoradas.
+- Arreglo · Se corrige el problema por el que copiar o cortar en algunas apps solo seleccionaba todo el texto al primer intento y requería un segundo intento.
+- Arreglo · Se corrige el fallo al pulsar rápidamente una expresión larga en la calculadora simple que podía impedir insertar el resultado.
+- Arreglo · Se evita que los resultados de la calculadora se añadan cuando una app rechaza el borrado de texto o cuando cambia el campo de entrada.
+
 ## 28-12-2026
 
 ### [YouTube 21.40.166 · Morphe v2.9.0-dev.3 → v2.9.0-dev.4](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/youtube-v21.40.166-v2.9.0-dev.4)
