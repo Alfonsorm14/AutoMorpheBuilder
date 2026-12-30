@@ -2,6 +2,32 @@
 
 [Consultar el archivo de novedades](docs/novedades-archivo.md)
 
+## 30-12-2026
+
+### [Facebook 591.1.0.61.56 · HushFacebook v0.29.0 → v0.30.0](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/facebook-v591.1.0.61.56-v0.30.0)
+
+- Se añade el ajuste «New Reaction face size row» en News feed para cambiar el tamaño de las caras de reacción.
+- Se añade el interruptor «Hold a profile picture to see it bigger» en Comments and writing, desactivado de serie.
+- Se añade la fila «Reactions to leave out of previews» en News feed para ocultar reacciones seleccionadas.
+- Se añade el interruptor «Run Reels behind the tab bar» en Appearance, desactivado de serie.
+- Se añade el interruptor «Fade before a break» bajo Take breaks, desactivado de serie.
+- Se añade el interruptor «Tablet layout on big screens» bajo Tabs and navigation, desactivado de serie.
+- Arreglo · Se corrige el interruptor desactivado en modo oscuro con colores del fondo para que muestre el botón gris claro como los demás ajustes.
+- Arreglo · Se corrige la importación de un archivo de ajustes que activa Take breaks para que inicie el recuento de descanso de inmediato.
+- Arreglo · Se corrige Take breaks para que ya no cuente el tiempo en los ajustes de Hushfacebook ni reinicie el recuento tras una estancia larga allí.
+
+### [YouTube 21.40.166 · Morphe v2.9.0-dev.6 → v2.9.0-dev.7](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/youtube-v21.40.166-v2.9.0-dev.7)
+
+- Se añade el acceso directo «Open channel» al menú de vídeos del feed.
+- Los colores ambientales de la interfaz iluminan el panel de comentarios que abren las tarjetas del feed.
+- Se pueden personalizar los botones de acción del reproductor en vertical.
+- Se eliminan las restricciones de reproducción en segundo plano y los Shorts siguen reproduciéndose en segundo plano y con la pantalla apagada.
+- SponsorBlock salta al segmento al tocar un segmento.
+- La traducción por voz añade el idioma de origen para Yandex.
+- Arreglo · Se corrige el destello de un color antiguo alrededor del reproductor al empezar a moverse con el modo ambiental mejorado.
+- Arreglo · Se corrige el parpadeo en negro de la barra de estado con el modo ambiental mejorado cuando se arrastra el reproductor poco después de soltarlo hacia abajo con el miniplayer mínimo.
+- Arreglo · Se corrige la desaparición de la mayor parte de los resultados al ordenar la búsqueda en un canal, y los resultados sin las palabras buscadas aparecen en «Other results».
+
 ## 29-12-2026
 
 ### [Gboard 18.8.3.1022711984-release-arm64-v8a · Gboard-patches v5.2.0 → v5.3.0](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/gboard-v18.8.3.1022711984-release-arm64-v8a-v5.3.0)
