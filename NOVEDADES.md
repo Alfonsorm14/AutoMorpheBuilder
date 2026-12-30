@@ -28,6 +28,18 @@
 - Arreglo · Se corrige el parpadeo en negro de la barra de estado con el modo ambiental mejorado cuando se arrastra el reproductor poco después de soltarlo hacia abajo con el miniplayer mínimo.
 - Arreglo · Se corrige la desaparición de la mayor parte de los resultados al ordenar la búsqueda en un canal, y los resultados sin las palabras buscadas aparecen en «Other results».
 
+### [TikTok 48.4.2 · HushFeed v0.90.0 → v0.91.0](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/tiktok-v48.4.2-v0.91.0)
+
+- Los controles de ordenación de comentarios pueden ocultar opciones del menú con «Newest», «With media» y «From creator», manteniendo siempre «Top».
+- El nuevo interruptor «Order Top by likes» ordena por más me gusta cada lote nuevo mientras los comentarios están en «Top».
+- «Change photo» en «Edit profile» incluye la opción «Use default photo» para recuperar la foto gris predeterminada de TikTok.
+- El nuevo interruptor «Keep Copy link» en la página «Share sheet» mantiene «Copy link» visible en la fila «Share via».
+- La nueva opción «Translation service» en la página de comentarios permite usar «DeepL», «Google Cloud Translation» o un servidor compatible con OpenAI con clave propia.
+- El nuevo interruptor «Watch LIVEs signed out», desactivado de serie, permite ver LIVEs en tiktok.com mientras no hay sesión iniciada.
+- Arreglo · Se corrige que el menú de tres puntos en horizontal perdiera la fila «Clear display» al salir de este modo y que los controles reaparecieran antes de tiempo.
+- Arreglo · Se corrige que «Black landscape menu» solo oscureciera la fila de botones en lugar de todo el menú de tres puntos en horizontal.
+- Arreglo · Se corrige que un LIVE abierto desde resultados de búsqueda apareciera en blanco con «Watch LIVEs unseen» activado, mostrando ahora anfitrión, botón de cierre y número de espectadores.
+
 ## 29-12-2026
 
 ### [Gboard 18.8.3.1022711984-release-arm64-v8a · Gboard-patches v5.2.0 → v5.3.0](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/gboard-v18.8.3.1022711984-release-arm64-v8a-v5.3.0)
