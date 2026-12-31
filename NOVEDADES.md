@@ -16,6 +16,14 @@
 - Arreglo · Se corrige que el botón Join no se ocultara bajo el reproductor si RenderNext dibujaba la barra de acciones con «Hide layout components».
 - Arreglo · Se corrige que «Hide Shorts in channel page» ocultara los Shorts de la lista Saved Shorts.
 
+### [Gboard 18.8.3.1022711984-release-arm64-v8a · Gboard-patches v5.3.0 → v5.4.0](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/gboard-v18.8.3.1022711984-release-arm64-v8a-v5.4.0)
+
+- Se rediseñan por completo los «Custom Symbols» con un panel de barra de herramientas dedicado, grupos de símbolos personalizables, favoritos y ordenación mediante arrastrar y soltar.
+- Se amplían «Snippets &amp; Scripts» con diseños por grupo, varios scripts globales, acciones interactivas de JavaScript y una depuración mejorada.
+- Arreglo · Se corrige el hueco bajo «Custom Symbols», «Snippets &amp; Scripts» y los paneles de JavaScript que podía dejar visible la última fila de teclas en dispositivos como el Galaxy S25 Ultra.
+- Arreglo · Se corrige que los resultados diferidos de scripts pudieran sustituir paneles más recientes u sobrescribir cambios más nuevos en el almacenamiento de scripts tras una elección o confirmación.
+- Arreglo · Se corrigen los parámetros de consulta añadidos incorrectamente cuando una URL termina en un signo de interrogación literal, y las solicitudes PATCH leen ahora la respuesta final aunque el servidor envíe antes una respuesta provisional.
+
 ## 30-12-2026
 
 ### [Facebook 591.1.0.61.56 · HushFacebook v0.29.0 → v0.30.0](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/facebook-v591.1.0.61.56-v0.30.0)
