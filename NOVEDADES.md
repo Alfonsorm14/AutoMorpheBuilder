@@ -2,6 +2,20 @@
 
 [Consultar el archivo de novedades](docs/novedades-archivo.md)
 
+## 31-12-2026
+
+### [YouTube 21.40.166 · Morphe v2.9.0-dev.7 → v2.9.0-dev.8](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/youtube-v21.40.166-v2.9.0-dev.8)
+
+- Se añade la búsqueda de comentarios y respuestas resaltados.
+- Se añade el ajuste «Allow software AV1 decoding» para la suplantación de transmisiones de vídeo.
+- La suplantación de transmisiones de vídeo usa decodificación AV1 por software con «Allow AV1» si el dispositivo no tiene decodificador AV1 por hardware.
+- Se añade «Original language» al ajuste de idioma preferido para la descarga de audio en YouTube y YouTube Music.
+- El miniplayer sincroniza los controles de desvanecimiento de la superposición Modern 3.
+- La barra de navegación muestra la foto de la cuenta en el botón You de la barra de herramientas.
+- Arreglo · Se corrige la ocultación de la insignia de las miniaturas al reproducirse el vídeo en el feed tras cerrar el reproductor de Shorts con «Disable auto feed refresh».
+- Arreglo · Se corrige que el botón Join no se ocultara bajo el reproductor si RenderNext dibujaba la barra de acciones con «Hide layout components».
+- Arreglo · Se corrige que «Hide Shorts in channel page» ocultara los Shorts de la lista Saved Shorts.
+
 ## 30-12-2026
 
 ### [Facebook 591.1.0.61.56 · HushFacebook v0.29.0 → v0.30.0](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/facebook-v591.1.0.61.56-v0.30.0)
