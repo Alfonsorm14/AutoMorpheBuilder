@@ -2,6 +2,18 @@
 
 [Consultar el archivo de novedades](docs/novedades-archivo.md)
 
+## 01-01-2027
+
+### [YouTube 21.40.166 · Morphe v2.9.0-dev.8 → v2.9.0-dev.9](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/youtube-v21.40.166-v2.9.0-dev.9)
+
+- Se permite transmitir el audio de los videos a altavoces y reproducirlo a la velocidad seleccionada.
+- Se añade el ajuste «Hide Messages button» en la barra de navegación.
+- Se añade el ajuste «Show remaining time» en la velocidad de reproducción.
+- Se puede personalizar el orden del menú flotante de los videos en el feed.
+- Arreglo · Se corrige que las películas de canales de Primetime con la insignia «Try now» no se ocultaran en el feed.
+- Arreglo · Se corrige que la estantería de videos exclusivos para miembros no se ocultara en el feed de inicio.
+- Arreglo · Se corrige que el botón de mensajes con el icono «CHAT» no se ocultara en la barra de navegación.
+
 ## 31-12-2026
 
 ### [YouTube 21.40.166 · Morphe v2.9.0-dev.7 → v2.9.0-dev.8](https://github.com/Alfonsorm14/AutoMorpheBuilder/releases/tag/youtube-v21.40.166-v2.9.0-dev.8)
